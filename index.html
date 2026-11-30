@@ -247,6 +247,61 @@ button{border:0;border-radius:14px;padding:13px 15px;font-weight:900;font-size:1
     box-shadow: 0 0 8px currentColor;
 }
 
+.cell.match-pop {
+    z-index: 20;
+    animation: matchFlash .4s ease-out forwards;
+}
+
+@keyframes matchFlash {
+    0% { filter:brightness(1); transform:scale(1); }
+    25% { filter:brightness(3); transform:scale(1.2); }
+    100% { filter:brightness(2); transform:scale(.2); opacity:0; }
+}
+
+.match-shard {
+    position:fixed;
+    z-index:2000;
+    pointer-events:none;
+    background-repeat:no-repeat;
+    box-shadow:0 0 15px #ffffff66;
+}
+
+.match-wave {
+    position:fixed;
+    z-index:1999;
+    pointer-events:none;
+    border:3px solid white;
+    border-radius:50%;
+    box-shadow:0 0 18px #4de1ff;
+}
+
+/* Новые блоки падают сверху */
+.cell.pressure-drop {
+    animation: pressureDrop .55s cubic-bezier(.18,.75,.3,1.15) both;
+    z-index: 10;
+}
+
+@keyframes pressureDrop {
+    0% {
+        transform: translateY(-650%) scale(.75);
+        opacity: 0;
+        filter: brightness(2.5);
+    }
+    65% {
+        transform: translateY(12%) scale(1.08);
+        opacity: 1;
+        filter: brightness(1.8);
+    }
+    82% {
+        transform: translateY(-5%) scale(.96);
+    }
+    100% {
+        transform: translateY(0) scale(1);
+        opacity: 1;
+        filter: brightness(1);
+    }
+}
+
 </style>
 </head>
 <body>
@@ -344,7 +399,7 @@ function boardEffect(effect){
     boardEl.addEventListener('animationend',finish);
 }
 
-function render(animate = false){
+function render(animate = false, newFromTop = false){
     const oldPositions = {};
 
     if (animate) {
@@ -367,6 +422,14 @@ function render(animate = false){
             const id = blockIds[r][c];
 
             el.className = 'cell' + (value === null ? '' : ' filled c' + value);
+            if (
+    newFromTop &&
+    value !== null &&
+    !oldPositions[id]
+) {
+    el.classList.add('pressure-drop');
+}
+
 
             if (value !== null && armor[key]) {
                 el.classList.add('armored');
@@ -508,8 +571,8 @@ blockIds.push(newIds);
     // Сохраняем новое расположение брони
     armor = shiftedArmor;
 
-  render(true);
-  boardEffect('pressure-effect');
+    render(true, true);
+    boardEffect('pressure-effect');
 
     // Проверяем, не достигли ли блоки верхней границы
     if (grid[0].some(cell => cell !== null)) {
@@ -659,56 +722,99 @@ function findMatches(){
 }
 
 async function animateMatchRemoval(groups) {
-    const particles = [];
+    const animations = [];
 
     groups.forEach(group => {
         group.forEach(([r, c]) => {
             const cell = boardEl.children[r * COLS + c];
-
             if (!cell) return;
+
+            const rect = cell.getBoundingClientRect();
+            const style = getComputedStyle(cell);
+            const background = style.backgroundImage !== 'none'
+                ? style.backgroundImage
+                : style.backgroundColor;
 
             cell.classList.add('match-pop');
 
-            const rect = cell.getBoundingClientRect();
-            const color = getComputedStyle(cell).backgroundImage;
+            // Световая ударная волна
+            const wave = document.createElement('div');
+            wave.className = 'match-wave';
+            wave.style.left = rect.left + rect.width / 2 + 'px';
+            wave.style.top = rect.top + rect.height / 2 + 'px';
 
-            for (let i = 0; i < 5; i++) {
-                const particle = document.createElement('div');
+            document.body.appendChild(wave);
 
-                particle.className = 'match-particle';
-                particle.style.left = (rect.left + rect.width / 2) + 'px';
-                particle.style.top = (rect.top + rect.height / 2) + 'px';
-                particle.style.background = color;
+            const waveAnimation = wave.animate([
+                {
+                    width: '5px',
+                    height: '5px',
+                    opacity: 1,
+                    transform: 'translate(-50%,-50%)'
+                },
+                {
+                    width: rect.width * 2.5 + 'px',
+                    height: rect.height * 2.5 + 'px',
+                    opacity: 0,
+                    transform: 'translate(-50%,-50%)'
+                }
+            ], {
+                duration: 450,
+                easing: 'ease-out'
+            });
 
-                document.body.appendChild(particle);
+            waveAnimation.onfinish = () => wave.remove();
+            animations.push(waveAnimation);
 
-                const angle = Math.random() * Math.PI * 2;
-                const distance = 20 + Math.random() * 45;
+            // Шесть осколков из каждого блока
+            for (let i = 0; i < 6; i++) {
+                const shard = document.createElement('div');
 
+                shard.className = 'match-shard';
+                shard.style.left = rect.left + 'px';
+                shard.style.top = rect.top + 'px';
+                shard.style.width = rect.width + 'px';
+                shard.style.height = rect.height + 'px';
+                shard.style.background = background;
+
+                const shapes = [
+                    'polygon(0 0,50% 0,25% 50%)',
+                    'polygon(50% 0,100% 0,75% 50%)',
+                    'polygon(0 0,25% 50%,0 100%)',
+                    'polygon(100% 0,75% 50%,100% 100%)',
+                    'polygon(0 100%,25% 50%,50% 100%)',
+                    'polygon(50% 100%,75% 50%,100% 100%)'
+                ];
+
+                shard.style.clipPath = shapes[i];
+                document.body.appendChild(shard);
+
+                const angle = (Math.PI * 2 / 6) * i + Math.random() * .4;
+                const distance = 35 + Math.random() * 65;
                 const dx = Math.cos(angle) * distance;
                 const dy = Math.sin(angle) * distance;
 
-                const animation = particle.animate([
+                const animation = shard.animate([
                     {
-                        transform: 'translate(-50%,-50%) scale(1.2)',
+                        transform: 'translate(0,0) rotate(0) scale(1)',
                         opacity: 1
                     },
                     {
-                        transform: `translate(${dx}px,${dy}px) scale(0)`,
+                        transform: `translate(${dx}px,${dy}px) rotate(${Math.random() * 240 - 120}deg) scale(.15)`,
                         opacity: 0
                     }
                 ], {
-                    duration: 300 + Math.random() * 150,
-                    easing: 'ease-out'
+                    duration: 480 + Math.random() * 120,
+                    easing: 'cubic-bezier(.15,.7,.3,1)'
                 });
 
-                animation.onfinish = () => particle.remove();
-                particles.push(animation);
+                animation.onfinish = () => shard.remove();
+                animations.push(animation);
             }
         });
     });
 
-    await new Promise(resolve => setTimeout(resolve, 290));
+    await new Promise(resolve => setTimeout(resolve, 520));
 }
 
 async function resolveMatches(){
