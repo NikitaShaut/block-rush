@@ -39,7 +39,7 @@ h1{font-size:25px;line-height:1;margin:4px 0 0;font-weight:950;letter-spacing:1p
 
 /* Появление блоков */
 .cell.filled{
- animation:blockSpawn .22s cubic-bezier(.2,.8,.3,1);
+ animation:none;
 }
 
 /* Нажатие */
@@ -169,6 +169,48 @@ button{border:0;border-radius:14px;padding:13px 15px;font-weight:900;font-size:1
 .modal button{width:100%;padding:15px;background:linear-gradient(100deg,#247be9,#7255ec);font-size:14px}
 .hidden{display:none!important}
 @media(max-height:700px){#app{gap:8px;padding-top:calc(env(safe-area-inset-top) + 7px);padding-bottom:calc(env(safe-area-inset-bottom) + 7px)}h1{font-size:21px}.stat{padding:7px 12px}.stat strong{font-size:19px}.board-wrap{padding:8px}.queue-card{padding:7px 11px}.next{width:27px;height:27px}.next.current{width:33px;height:33px}.tip{font-size:10px}}
+
+/* Реальное падение нового блока в клетку */
+.cell.drop-in{
+ animation:blockDrop .42s cubic-bezier(.18,.75,.32,1.25);
+ z-index:5;
+}
+
+@keyframes blockDrop{
+ 0%{
+  transform:translateY(-180%) scale(.72);
+  opacity:0;
+  filter:brightness(2.2);
+ }
+ 55%{
+  transform:translateY(12%) scale(1.08);
+  opacity:1;
+  filter:brightness(1.5);
+ }
+ 75%{
+  transform:translateY(-5%) scale(.96);
+ }
+ 100%{
+  transform:translateY(0) scale(1);
+  opacity:1;
+  filter:brightness(1);
+ }
+}
+
+/* Свечение при приземлении */
+.cell.drop-in:after{
+ animation:landingGlow .42s ease;
+}
+
+@keyframes landingGlow{
+ 0%,50%{
+  opacity:1;
+  background:linear-gradient(#ffffff99,transparent);
+ }
+ 100%{
+  opacity:.3;
+ }
+}
 </style>
 </head>
 <body>
@@ -217,6 +259,7 @@ const startOverlay=document.getElementById('startOverlay'), overOverlay=document
 let grid, queue, score=0, best=Number(localStorage.getItem('blockRushBest')||0), playing=false, busy=false, soundOn=true, audioCtx=null;
 let level = 1;
 let moves = 0;
+let lastPlacedCell = null;
 let armor = {};
 bestEl.textContent=best.toLocaleString('ru-RU');
 const rand=()=>Math.floor(Math.random()*COLORS);
@@ -271,6 +314,14 @@ function render(){
 
    el.className='cell'+(value===null?'':' filled c'+value);
 
+   // Анимируем только последний поставленный игроком блок
+   if(lastPlacedCell &&
+      lastPlacedCell.row===r &&
+      lastPlacedCell.col===c &&
+      value!==null){
+    el.classList.add('drop-in');
+   }
+
    if(value!==null && armor[key]){
     el.classList.add('armored');
     el.dataset.hp=armor[key];
@@ -283,6 +334,9 @@ function render(){
    boardEl.appendChild(el);
   }
  }
+
+ // Сброс после отрисовки — CSS-анимация продолжится
+ lastPlacedCell=null;
 
  queueEl.innerHTML='';
 
@@ -407,6 +461,7 @@ function place(col){
  }
 
  grid[row][col]=queue.shift();
+ lastPlacedCell = {row: row, col: col};
  queue.push(rand());
 
  moves++;
