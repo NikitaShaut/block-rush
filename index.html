@@ -57,7 +57,24 @@ button{border:0;border-radius:14px;padding:13px 15px;font-weight:900;font-size:1
 <body>
 <div id="app">
 <header><div><div class="brand">ARCADE PUZZLE</div><h1>BLOCK RUSH</h1></div><div class="pill">7 × 10 GRID</div></header>
-<section class="stats"><div class="stat"><span>SCORE</span><strong id="score">0</strong></div><div class="stat"><span>BEST</span><strong id="best">0</strong></div></section>
+<section class="stats">
+  <div class="stat">
+    <span>SCORE</span>
+    <strong id="score">0</strong>
+  </div>
+  <div class="stat">
+    <span>BEST</span>
+    <strong id="best">0</strong>
+  </div>
+  <div class="stat">
+    <span>LEVEL</span>
+    <strong id="level">1</strong>
+  </div>
+  <div class="stat">
+    <span>ХОДЫ</span>
+    <strong id="moves">0</strong>
+  </div>
+</section>
 <div class="board-wrap">
   <div class="board-top"><span>ВЫБЕРИ КОЛОНКУ</span><span id="combo">ГОТОВ К ХОДУ</span></div>
   <div id="board" aria-label="Игровое поле"></div>
@@ -177,23 +194,60 @@ function findMatches(){
  }
  return matches;
 }
+
 function resolveMatches(){
  let chain=0;
+
  while(true){
-  const groups=findMatches();if(!groups.length)break;
-  chain++;let removed=0;
-  groups.forEach(group=>group.forEach(([r,c])=>{if(grid[r][c]!==null){grid[r][c]=null;removed++}}));
+  const groups=findMatches();
+  if(!groups.length)break;
+
+  chain++;
+  let removed=0;
+
+  groups.forEach(group=>group.forEach(([r,c])=>{
+   if(grid[r][c]!==null){
+    grid[r][c]=null;
+    removed++;
+   }
+  }));
+
   score+=removed*10*chain;
-  // Blocks above cleared spaces fall down within their own columns.
-  for(let c=0;c<COLS;c++){const values=[];for(let r=ROWS-1;r>=0;r--)if(grid[r][c]!==null)values.push(grid[r][c]);for(let r=ROWS-1;r>=0;r--)grid[r][c]=values[ROWS-1-r]??null}
+
+  for(let c=0;c<COLS;c++){
+   const values=[];
+   for(let r=ROWS-1;r>=0;r--){
+    if(grid[r][c]!==null)values.push(grid[r][c]);
+   }
+   for(let r=ROWS-1;r>=0;r--){
+    grid[r][c]=values[ROWS-1-r]??null;
+   }
+  }
  }
+
  scoreEl.textContent=score.toLocaleString('ru-RU');
- if(score>best){best=score;localStorage.setItem('blockRushBest',String(best));bestEl.textContent=best.toLocaleString('ru-RU')}
- comboEl.textContent=chain>1?`ЦЕПОЧКА ×${chain}`:chain===1?'КОМБИНАЦИЯ!':'ХОРОШИЙ ХОД';
+
+ if(score>best){
+  best=score;
+  localStorage.setItem('blockRushBest',String(best));
+  bestEl.textContent=best.toLocaleString('ru-RU');
+ }
+
+ level=1+Math.floor(score/250);
+
+ document.getElementById('level').textContent=level;
+ document.getElementById('moves').textContent=moves;
+
+ comboEl.textContent=chain>1?`ЦЕПОЧКА ×${chain}`:
+ chain===1?'КОМБИНАЦИЯ!':'ХОРОШИЙ ХОД';
+
  if(chain)playTone(520+chain*100,.14);
+
  render();
+
  if(grid[0].some(v=>v!==null))endGame();
 }
+
 function endGame(){playing=false;document.getElementById('finalScore').textContent=score.toLocaleString('ru-RU');document.getElementById('finalBest').textContent=best.toLocaleString('ru-RU');overOverlay.classList.remove('hidden');playTone(120,.25)}
 document.getElementById('play').addEventListener('click',newGame);
 document.getElementById('again').addEventListener('click',newGame);
