@@ -308,49 +308,78 @@ function boardEffect(effect){
     boardEl.addEventListener('animationend',finish);
 }
 
-function render(){
- boardEl.innerHTML='';
+function render(animate = false){
+    const oldPositions = {};
 
- for(let r=0;r<ROWS;r++){
-  for(let c=0;c<COLS;c++){
-   const el=document.createElement('div');
-   const value=grid[r][c];
-   const key=r+','+c;
+    if (animate) {
+        Array.from(boardEl.children).forEach(el => {
+            const id = Number(el.dataset.blockId);
 
-   el.className='cell'+(value===null?'':' filled c'+value);
+            if (id) {
+                oldPositions[id] = el.getBoundingClientRect();
+            }
+        });
+    }
 
-   // Анимируем только последний поставленный игроком блок
-   if(lastPlacedCell &&
-      lastPlacedCell.row===r &&
-      lastPlacedCell.col===c &&
-      value!==null){
-    el.classList.add('drop-in');
-   }
+    boardEl.innerHTML = '';
 
-   if(value!==null && armor[key]){
-    el.classList.add('armored');
-    el.dataset.hp=armor[key];
-   }
+    for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+            const el = document.createElement('div');
+            const value = grid[r][c];
+            const key = r + ',' + c;
+            const id = blockIds[r][c];
 
-   el.dataset.col=c;
-   el.dataset.row=r;
-   el.addEventListener('pointerdown',()=>place(c));
+            el.className = 'cell' + (value === null ? '' : ' filled c' + value);
 
-   boardEl.appendChild(el);
-  }
- }
+            if (value !== null && armor[key]) {
+                el.classList.add('armored');
+                el.dataset.hp = armor[key];
+            }
 
- // Сброс после отрисовки — CSS-анимация продолжится
- lastPlacedCell=null;
+            el.dataset.col = c;
+            el.dataset.row = r;
 
- queueEl.innerHTML='';
+            if (id) {
+                el.dataset.blockId = id;
+            }
 
- queue.forEach((color,i)=>{
-  const el=document.createElement('div');
-  el.className='next'+(i===0?' current':'');
-  el.style.background=gradient(color);
-  queueEl.appendChild(el);
- });
+            el.addEventListener('pointerdown', () => place(c));
+
+            boardEl.appendChild(el);
+
+            if (animate && id && oldPositions[id]) {
+                const oldRect = oldPositions[id];
+                const newRect = el.getBoundingClientRect();
+
+                const dx = oldRect.left - newRect.left;
+                const dy = oldRect.top - newRect.top;
+
+                if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+                    el.style.transition = 'none';
+                    el.style.transform = `translate(${dx}px, ${dy}px)`;
+
+                    requestAnimationFrame(() => {
+                        requestAnimationFrame(() => {
+                            el.style.transition = 'transform .28s cubic-bezier(.2,.75,.3,1)';
+                            el.style.transform = '';
+                        });
+                    });
+                }
+            }
+        }
+    }
+
+    lastPlacedCell = null;
+
+    queueEl.innerHTML = '';
+
+    queue.forEach((color, i) => {
+        const el = document.createElement('div');
+        el.className = 'next' + (i === 0 ? ' current' : '');
+        el.style.background = gradient(color);
+        queueEl.appendChild(el);
+    });
 }
 
 function gradient(c){return ['linear-gradient(145deg,#ff729d,#e83273)','linear-gradient(145deg,#ffc45e,#ef8c24)','linear-gradient(145deg,#6ff0b2,#1cbf83)','linear-gradient(145deg,#67d9ff,#2689ed)','linear-gradient(145deg,#b99aff,#7954e8)','linear-gradient(145deg,#fff078,#d5b923)'][c]}
@@ -443,8 +472,8 @@ blockIds.push(newIds);
     // Сохраняем новое расположение брони
     armor = shiftedArmor;
 
-    render();
-    boardEffect('pressure-effect');
+  render(true);
+  boardEffect('pressure-effect');
 
     // Проверяем, не достигли ли блоки верхней границы
     if (grid[0].some(cell => cell !== null)) {
@@ -453,48 +482,125 @@ blockIds.push(newIds);
 }
 
 
+function animateIncomingBlock(col, row, color) {
+    return new Promise(resolve => {
+        const source = queueEl.firstElementChild;
+        const target = boardEl.children[row * COLS + col];
+
+        if (!source || !target) {
+            resolve();
+            return;
+        }
+
+        const from = source.getBoundingClientRect();
+        const to = target.getBoundingClientRect();
+
+        const flying = document.createElement('div');
+
+        flying.style.cssText = `
+            position:fixed;
+            z-index:1000;
+            left:${from.left}px;
+            top:${from.top}px;
+            width:${from.width}px;
+            height:${from.height}px;
+            border-radius:9px;
+            background:${gradient(color)};
+            border:1px solid #ffffff80;
+            box-shadow:0 0 18px #4de1ff99, inset 0 3px 6px #ffffff66;
+            pointer-events:none;
+            transform-origin:top left;
+        `;
+
+        document.body.appendChild(flying);
+
+        const dx = to.left - from.left;
+        const dy = to.top - from.top;
+        const sx = to.width / from.width;
+        const sy = to.height / from.height;
+
+        const animation = flying.animate([
+            {
+                transform:'translate(0,0) scale(1)',
+                filter:'brightness(1.8)'
+            },
+            {
+                transform:`translate(${dx * 0.65}px,${dy * 0.65}px) scale(${1 + (sx - 1) * 0.65},${1 + (sy - 1) * 0.65})`,
+                filter:'brightness(1.5)',
+                offset:0.65
+            },
+            {
+                transform:`translate(${dx}px,${dy}px) scale(${sx},${sy})`,
+                filter:'brightness(1)'
+            }
+        ], {
+            duration:380,
+            easing:'cubic-bezier(.2,.7,.25,1)'
+        });
+
+        animation.onfinish = () => {
+            flying.remove();
+            resolve();
+        };
+
+        animation.oncancel = () => {
+            flying.remove();
+            resolve();
+        };
+    });
+}
 
 
+async function place(col) {
+    if (!playing || busy) return;
 
-function place(col){
- if(!playing||busy)return;
+    let row = -1;
 
- let row=-1;
+    for (let r = ROWS - 1; r >= 0; r--) {
+        if (grid[r][col] === null) {
+            row = r;
+            break;
+        }
+    }
 
- for(let r=ROWS-1;r>=0;r--){
-  if(grid[r][col]===null){
-   row=r;
-   break;
-  }
- }
+    if (row < 0) {
+        comboEl.textContent = 'КОЛОНКА ЗАНЯТА';
+        playTone(160);
+        return;
+    }
 
- if(row<0){
-  comboEl.textContent='КОЛОНКА ЗАНЯТА';
-  playTone(160);
-  return;
- }
+    busy = true;
 
- grid[row][col]=queue.shift();
+    const color = queue[0];
 
- blockIds[row][col] = nextBlockId++;
+    await animateIncomingBlock(col, row, color);
 
- lastPlacedCell = {row: row, col: col};
- queue.push(rand());
+    if (!playing) {
+        busy = false;
+        return;
+    }
 
- moves++;
- movesEl.textContent=moves;
+    grid[row][col] = queue.shift();
+    blockIds[row][col] = nextBlockId++;
 
- playTone(330+grid[row][col]*65);
+    queue.push(rand());
 
- resolveMatches();
+    moves++;
+    movesEl.textContent = moves;
 
- if(playing){
-  const interval=updateDifficulty();
+    playTone(330 + color * 65);
 
-  if(moves % interval===0){
-   addPressureRow();
-  }
- }
+    resolveMatches();
+
+    busy = false;
+
+    if (playing) {
+        const interval = updateDifficulty();
+
+        if (moves % interval === 0) {
+            addPressureRow();
+        }
+    }
 }
 
 function getGroup(sr,sc){
@@ -617,7 +723,7 @@ armor = newArmor;
  if(chain)playTone(520+chain*100,.14);
  if(chain)boardEffect('combo-effect');
 
- render();
+ render(true);
 
  if(grid[0].some(v=>v!==null))endGame();
 }
