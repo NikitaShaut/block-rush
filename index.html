@@ -211,6 +211,42 @@ button{border:0;border-radius:14px;padding:13px 15px;font-weight:900;font-size:1
   opacity:.3;
  }
 }
+
+/* Разрушение блоков */
+.cell.match-pop {
+    z-index: 20;
+    animation: blockExplosion .28s ease-out forwards;
+}
+
+@keyframes blockExplosion {
+    0% {
+        transform: scale(1);
+        opacity: 1;
+        filter: brightness(1);
+    }
+    35% {
+        transform: scale(1.3);
+        opacity: 1;
+        filter: brightness(3);
+        box-shadow: 0 0 25px white;
+    }
+    100% {
+        transform: scale(.15) rotate(25deg);
+        opacity: 0;
+        filter: brightness(2);
+    }
+}
+
+.match-particle {
+    position: fixed;
+    z-index: 2000;
+    width: 7px;
+    height: 7px;
+    border-radius: 2px;
+    pointer-events: none;
+    box-shadow: 0 0 8px currentColor;
+}
+
 </style>
 </head>
 <body>
@@ -590,7 +626,7 @@ async function place(col) {
 
     playTone(330 + color * 65);
 
-    resolveMatches();
+    await resolveMatches();
 
     busy = false;
 
@@ -622,13 +658,68 @@ function findMatches(){
  return matches;
 }
 
-function resolveMatches(){
+async function animateMatchRemoval(groups) {
+    const particles = [];
+
+    groups.forEach(group => {
+        group.forEach(([r, c]) => {
+            const cell = boardEl.children[r * COLS + c];
+
+            if (!cell) return;
+
+            cell.classList.add('match-pop');
+
+            const rect = cell.getBoundingClientRect();
+            const color = getComputedStyle(cell).backgroundImage;
+
+            for (let i = 0; i < 5; i++) {
+                const particle = document.createElement('div');
+
+                particle.className = 'match-particle';
+                particle.style.left = (rect.left + rect.width / 2) + 'px';
+                particle.style.top = (rect.top + rect.height / 2) + 'px';
+                particle.style.background = color;
+
+                document.body.appendChild(particle);
+
+                const angle = Math.random() * Math.PI * 2;
+                const distance = 20 + Math.random() * 45;
+
+                const dx = Math.cos(angle) * distance;
+                const dy = Math.sin(angle) * distance;
+
+                const animation = particle.animate([
+                    {
+                        transform: 'translate(-50%,-50%) scale(1.2)',
+                        opacity: 1
+                    },
+                    {
+                        transform: `translate(${dx}px,${dy}px) scale(0)`,
+                        opacity: 0
+                    }
+                ], {
+                    duration: 300 + Math.random() * 150,
+                    easing: 'ease-out'
+                });
+
+                animation.onfinish = () => particle.remove();
+                particles.push(animation);
+            }
+        });
+    });
+
+    await new Promise(resolve => setTimeout(resolve, 290));
+}
+
+async function resolveMatches(){
  let chain=0;
  let stopChain=false;
 
  while(true){
   const groups=findMatches();
   if(!groups.length)break;
+
+  await animateMatchRemoval(groups);
 
   chain++;
   let removed=0;
