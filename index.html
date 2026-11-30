@@ -32,6 +32,55 @@ h1{font-size:25px;line-height:1;margin:4px 0 0;font-weight:950;letter-spacing:1p
 .c3{background:linear-gradient(145deg,#67d9ff,#2689ed)}
 .c4{background:linear-gradient(145deg,#b99aff,#7954e8)}
 .c5{background:linear-gradient(145deg,#fff078,#d5b923)}
+
+/* БРОНЯ */
+.cell.armored{
+ border:2px solid #d5e0ef !important;
+ box-shadow:
+  inset 0 0 0 2px #71849b,
+  inset 0 0 12px #b8d2ef55,
+  0 0 8px #8bb9ff55;
+ z-index:2;
+}
+
+.cell.armored:before{
+ content:attr(data-hp);
+ position:absolute;
+ right:3px;
+ bottom:3px;
+ width:17px;
+ height:17px;
+ border-radius:50%;
+ background:#26374d;
+ border:1px solid #dbe8f5;
+ color:#fff;
+ font-size:10px;
+ font-weight:900;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ z-index:3;
+}
+
+.cell.armored[data-hp="1"]{
+ border-color:#ff8c70 !important;
+ box-shadow:
+  inset 0 0 0 2px #a84c37,
+  inset 0 0 12px #ff5b3544,
+  0 0 8px #ff5b3566;
+ animation:armorDamage .35s ease;
+}
+
+.cell.armored[data-hp="1"]:before{
+ background:#8d3428;
+ border-color:#ffb19b;
+}
+
+@keyframes armorDamage{
+ 0%{transform:scale(.88);filter:brightness(1.7)}
+ 100%{transform:scale(1);filter:brightness(1)}
+}
+
 .cell.hint{outline:2px solid #fff9;outline-offset:-2px}
 .controls{display:flex;flex-direction:column;gap:8px}
 .queue-card{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#111b2d;border:1px solid #293b58;border-radius:17px;padding:10px 13px}
@@ -114,6 +163,7 @@ function newGame(){
 
  level=1;
  moves=0;
+armor={};
 
  scoreEl.textContent='0';
  comboEl.textContent='ГОТОВ К ХОДУ';
@@ -180,31 +230,77 @@ function updateDifficulty() {
 }
 
 
+
 function addPressureRow() {
     if (!playing) return;
 
+    // Если блоки уже дошли до верха — поражение
     if (grid[0].some(cell => cell !== null)) {
         endGame();
         return;
     }
 
+    // Сдвигаем броню вверх вместе с игровым полем
+    const shiftedArmor = {};
+
+    Object.keys(armor).forEach(key => {
+        const [r, c] = key.split(',').map(Number);
+
+        if (r > 0) {
+            shiftedArmor[(r - 1) + ',' + c] = armor[key];
+        }
+    });
+
     grid.shift();
 
     const newRow = Array(COLS).fill(null);
-    const count = Math.min(3 + Math.floor(level / 3), COLS - 1);
 
-    while (newRow.filter(v => v !== null).length < count) {
+    // Количество блоков в новом ряду
+    const count = Math.min(
+        3 + Math.floor(level / 2),
+        COLS - 1
+    );
+
+    // Выбираем случайные позиции
+    const positions = [];
+
+    while (positions.length < count) {
         const col = Math.floor(Math.random() * COLS);
-        newRow[col] = rand();
+
+        if (!positions.includes(col)) {
+            positions.push(col);
+        }
     }
 
+    // Заполняем нижний ряд
+    positions.forEach(col => {
+        newRow[col] = rand();
+    });
+
+    // Часть новых блоков получает броню
+    const armorCount = level >= 5 ? 2 : 1;
+
+    const armoredPositions = [...positions]
+        .sort(() => Math.random() - 0.5)
+        .slice(0, armorCount);
+
+    armoredPositions.forEach(col => {
+        shiftedArmor[(ROWS - 1) + ',' + col] = 2;
+    });
+
     grid.push(newRow);
+
+    // Сохраняем новое расположение брони
+    armor = shiftedArmor;
+
     render();
 
+    // Проверяем, не достигли ли блоки верхней границы
     if (grid[0].some(cell => cell !== null)) {
         endGame();
     }
 }
+
 
 
 
@@ -267,6 +363,7 @@ function findMatches(){
 
 function resolveMatches(){
  let chain=0;
+ let stopChain=false;
 
  while(true){
   const groups=findMatches();
@@ -275,24 +372,62 @@ function resolveMatches(){
   chain++;
   let removed=0;
 
-  groups.forEach(group=>group.forEach(([r,c])=>{
-   if(grid[r][c]!==null){
-    grid[r][c]=null;
-    removed++;
-   }
-  }));
+  groups.forEach(group=>{
+   group.forEach(([r,c])=>{
+    if(grid[r][c]===null)return;
 
-  score+=removed*10*chain;
+    const key=r+','+c;
+
+    if(armor[key]){
+     armor[key]--;
+
+     if(armor[key]>0){
+      stopChain=true;
+     }else{
+      delete armor[key];
+      grid[r][c]=null;
+      removed++;
+     }
+    }else{
+     grid[r][c]=null;
+     removed++;
+    }
+   });
+  });
+
+  // Перемещаем блоки и броню вместе при падении
+  const newArmor={};
 
   for(let c=0;c<COLS;c++){
    const values=[];
+
    for(let r=ROWS-1;r>=0;r--){
-    if(grid[r][c]!==null)values.push(grid[r][c]);
+    if(grid[r][c]!==null){
+     values.push({
+      color:grid[r][c],
+      hp:armor[r+','+c]||0
+     });
+    }
    }
+
    for(let r=ROWS-1;r>=0;r--){
-    grid[r][c]=values[ROWS-1-r]??null;
+    const item=values[ROWS-1-r];
+
+    grid[r][c]=item ? item.color : null;
+
+    if(item && item.hp>0){
+     newArmor[r+','+c]=item.hp;
+    }
    }
   }
+
+  armor=newArmor;
+
+  score+=removed*10*chain;
+
+  // Если броня пережила комбинацию,
+  // не повторяем комбинацию бесконечно
+  if(stopChain)break;
  }
 
  scoreEl.textContent=score.toLocaleString('ru-RU');
@@ -304,7 +439,6 @@ function resolveMatches(){
  }
 
  level=1+Math.floor(score/250);
-
  levelEl.textContent=level;
  movesEl.textContent=moves;
 
