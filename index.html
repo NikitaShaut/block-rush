@@ -261,11 +261,16 @@ let level = 1;
 let moves = 0;
 let lastPlacedCell = null;
 let armor = {};
+
+let blockIds = [];
+let nextBlockId = 1;
 bestEl.textContent=best.toLocaleString('ru-RU');
 const rand=()=>Math.floor(Math.random()*COLORS);
 
 function newGame(){
  grid=Array.from({length:ROWS},()=>Array(COLS).fill(null));
+ blockIds = Array.from({length:ROWS},()=>Array(COLS).fill(null));
+ nextBlockId = 1;
 
  queue=[rand(),rand(),rand()];
  score=0;
@@ -461,6 +466,9 @@ function place(col){
  }
 
  grid[row][col]=queue.shift();
+
+ blockIds[row][col] = nextBlockId++;
+
  lastPlacedCell = {row: row, col: col};
  queue.push(rand());
 
