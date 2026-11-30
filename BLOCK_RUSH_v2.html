@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#090d18">
+<title>BLOCK RUSH</title>
+<style>
+:root{--bg:#090d18;--panel:#111a2b;--panel2:#172238;--text:#f4f7ff;--muted:#91a0ba;--cyan:#4de1ff;--pink:#ff5da2}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+body{display:flex;justify-content:center;align-items:stretch;background:radial-gradient(ellipse at 50% 0%,#1b2b4a 0%,#0b1120 45%,#070a12 100%)}
+#app{width:min(100%,520px);height:100dvh;min-height:500px;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 12px);gap:12px}
+header{display:flex;align-items:center;justify-content:space-between}
+.brand{font-size:12px;letter-spacing:3px;color:var(--cyan);font-weight:900}
+h1{font-size:25px;line-height:1;margin:4px 0 0;font-weight:950;letter-spacing:1px}
+.pill{background:#17243a;border:1px solid #2a3c5a;border-radius:999px;padding:8px 12px;color:#b8c8e5;font-size:11px;font-weight:800}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:linear-gradient(145deg,#17243a,#10192a);border:1px solid #293b59;border-radius:16px;padding:10px 14px}
+.stat span{display:block;color:var(--muted);font-size:10px;letter-spacing:1.5px;font-weight:800}
+.stat strong{display:block;font-size:23px;margin-top:2px;font-variant-numeric:tabular-nums}
+.board-wrap{flex:1;min-height:0;display:flex;flex-direction:column;background:linear-gradient(180deg,#121e32,#0e1728);border:1px solid #2a3b58;border-radius:22px;padding:12px 10px 10px;box-shadow:0 18px 50px #0006;position:relative}
+.board-top{display:flex;justify-content:space-between;align-items:center;padding:0 4px 9px;color:#a8b8d2;font-size:10px;letter-spacing:1.3px;font-weight:900}
+#board{width:100%;height:100%;min-height:0;display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(10,1fr);gap:5px;touch-action:manipulation}
+.cell{border-radius:8px;background:linear-gradient(145deg,#1b2a42,#142036);border:1px solid #253754;position:relative;overflow:hidden;cursor:pointer;min-height:0}
+.cell:active{filter:brightness(1.35)}
+.cell.filled{border:1px solid #ffffff25;box-shadow:inset 0 2px 4px #ffffff30,inset 0 -4px 8px #0003,0 2px 5px #0005}
+.cell.filled:after{content:"";position:absolute;inset:1px 2px 52% 2px;border-radius:7px;background:linear-gradient(#ffffff55,transparent);pointer-events:none}
+.c0{background:linear-gradient(145deg,#ff729d,#e83273)}
+.c1{background:linear-gradient(145deg,#ffc45e,#ef8c24)}
+.c2{background:linear-gradient(145deg,#6ff0b2,#1cbf83)}
+.c3{background:linear-gradient(145deg,#67d9ff,#2689ed)}
+.c4{background:linear-gradient(145deg,#b99aff,#7954e8)}
+.c5{background:linear-gradient(145deg,#fff078,#d5b923)}
+.cell.hint{outline:2px solid #fff9;outline-offset:-2px}
+.controls{display:flex;flex-direction:column;gap:8px}
+.queue-card{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#111b2d;border:1px solid #293b58;border-radius:17px;padding:10px 13px}
+.queue-label{font-size:10px;color:var(--muted);font-weight:900;letter-spacing:1.3px}
+.queue{display:flex;gap:9px;align-items:center}
+.next{width:32px;height:32px;border-radius:9px;border:1px solid #ffffff35;box-shadow:inset 0 2px 4px #ffffff55,inset 0 -4px 6px #0003}
+.next.current{width:38px;height:38px;outline:2px solid var(--cyan);outline-offset:2px}
+.tip{text-align:center;color:#8fa1bd;font-size:11px;line-height:1.35}
+.actions{display:flex;gap:9px}
+button{border:0;border-radius:14px;padding:13px 15px;font-weight:900;font-size:13px;color:white;background:#1a2942}
+#restart{flex:1;background:linear-gradient(100deg,#247be9,#7255ec);box-shadow:0 7px 20px #315ee744}
+#sound{width:48px}
+.overlay{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:24px;background:#070b15dd;backdrop-filter:blur(10px);border-radius:22px}
+.modal{width:100%;max-width:330px;text-align:center;background:linear-gradient(150deg,#1b2a45,#101827);border:1px solid #354968;border-radius:24px;padding:28px 22px;box-shadow:0 20px 60px #0009}
+.logo{font-size:12px;letter-spacing:4px;color:var(--cyan);font-weight:950}
+.modal h2{font-size:30px;margin:9px 0 8px;letter-spacing:1px}
+.modal p{color:#aab8d0;font-size:13px;line-height:1.5;margin:0 0 20px}
+.modal button{width:100%;padding:15px;background:linear-gradient(100deg,#247be9,#7255ec);font-size:14px}
+.hidden{display:none!important}
+@media(max-height:700px){#app{gap:8px;padding-top:calc(env(safe-area-inset-top) + 7px);padding-bottom:calc(env(safe-area-inset-bottom) + 7px)}h1{font-size:21px}.stat{padding:7px 12px}.stat strong{font-size:19px}.board-wrap{padding:8px}.queue-card{padding:7px 11px}.next{width:27px;height:27px}.next.current{width:33px;height:33px}.tip{font-size:10px}}
+</style>
+</head>
+<body>
+<div id="app">
+<header><div><div class="brand">ARCADE PUZZLE</div><h1>BLOCK RUSH</h1></div><div class="pill">7 × 10 GRID</div></header>
+<section class="stats"><div class="stat"><span>SCORE</span><strong id="score">0</strong></div><div class="stat"><span>BEST</span><strong id="best">0</strong></div></section>
+<div class="board-wrap">
+  <div class="board-top"><span>ВЫБЕРИ КОЛОНКУ</span><span id="combo">ГОТОВ К ХОДУ</span></div>
+  <div id="board" aria-label="Игровое поле"></div>
+  <div class="overlay" id="startOverlay"><div class="modal"><div class="logo">ARCADE PUZZLE</div><h2>BLOCK RUSH</h2><p>Ставь блоки в выбранные колонки. Собирай группы из трёх и более одинаковых цветов, запускай цепные комбинации и набирай очки.</p><button id="play">НАЧАТЬ ИГРУ</button></div></div>
+  <div class="overlay hidden" id="overOverlay"><div class="modal"><div class="logo">ИГРА ОКОНЧЕНА</div><h2>ПОПРОБУЙ ЕЩЁ</h2><p>Твой результат: <b id="finalScore">0</b><br>Лучший результат: <b id="finalBest">0</b></p><button id="again">ИГРАТЬ СНОВА</button></div></div>
+</div>
+<section class="controls">
+  <div class="queue-card"><div><div class="queue-label">СЛЕДУЮЩИЕ БЛОКИ</div><div style="font-size:10px;color:#7285a4;margin-top:3px">Текущий — слева</div></div><div class="queue" id="queue"></div></div>
+  <div class="tip">Нажми на любую ячейку нужной колонки — блок упадёт на самое нижнее свободное место.</div>
+  <div class="actions"><button id="restart">↻  НОВАЯ ИГРА</button><button id="sound" aria-label="Звук">♪</button></div>
+</section>
+</div>
+<script>
+(() => {
+const COLS=7, ROWS=10, COLORS=6;
+const boardEl=document.getElementById('board'), queueEl=document.getElementById('queue');
+const scoreEl=document.getElementById('score'), bestEl=document.getElementById('best'), comboEl=document.getElementById('combo');
+const startOverlay=document.getElementById('startOverlay'), overOverlay=document.getElementById('overOverlay');
+let grid, queue, score=0, best=Number(localStorage.getItem('blockRushBest')||0), playing=false, busy=false, soundOn=true, audioCtx=null;
+bestEl.textContent=best.toLocaleString('ru-RU');
+const rand=()=>Math.floor(Math.random()*COLORS);
+function newGame(){
+ grid=Array.from({length:ROWS},()=>Array(COLS).fill(null));
+ queue=[rand(),rand(),rand()]; score=0; playing=true; busy=false;
+ scoreEl.textContent='0'; comboEl.textContent='ГОТОВ К ХОДУ';
+ startOverlay.classList.add('hidden'); overOverlay.classList.add('hidden');
+ render();
+}
+function render(){
+ boardEl.innerHTML='';
+ for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
+  const el=document.createElement('div'); el.className='cell'+(grid[r][c]===null?'':' filled c'+grid[r][c]);
+  el.dataset.col=c; el.dataset.row=r; el.addEventListener('pointerdown',()=>place(c));
+  boardEl.appendChild(el);
+ }
+ queueEl.innerHTML='';
+ queue.forEach((color,i)=>{const el=document.createElement('div');el.className='next'+(i===0?' current':'');el.style.background=gradient(color);queueEl.appendChild(el)});
+}
+function gradient(c){return ['linear-gradient(145deg,#ff729d,#e83273)','linear-gradient(145deg,#ffc45e,#ef8c24)','linear-gradient(145deg,#6ff0b2,#1cbf83)','linear-gradient(145deg,#67d9ff,#2689ed)','linear-gradient(145deg,#b99aff,#7954e8)','linear-gradient(145deg,#fff078,#d5b923)'][c]}
+function playTone(freq=440,duration=.07){
+ if(!soundOn)return;
+ try{audioCtx ||= new (window.AudioContext||window.webkitAudioContext)();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.value=freq;g.gain.setValueAtTime(.055,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+duration);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+duration)}catch(e){}
+}
+function place(col){
+ if(!playing||busy)return;
+ let row=-1;for(let r=ROWS-1;r>=0;r--)if(grid[r][col]===null){row=r;break}
+ if(row<0){comboEl.textContent='КОЛОНКА ЗАНЯТА';playTone(160);return}
+ grid[row][col]=queue.shift();queue.push(rand());playTone(330+grid[row][col]*65);
+ resolveMatches();
+}
+function getGroup(sr,sc){
+ const color=grid[sr][sc];if(color===null)return[];
+ const seen=new Set(),stack=[[sr,sc]],group=[];
+ while(stack.length){const [r,c]=stack.pop(),key=r+','+c;if(seen.has(key))continue;seen.add(key);
+  if(r<0||r>=ROWS||c<0||c>=COLS||grid[r][c]!==color)continue;
+  group.push([r,c]);stack.push([r-1,c],[r+1,c],[r,c-1],[r,c+1]);
+ }
+ return group;
+}
+function findMatches(){
+ const checked=new Set(),matches=[];
+ for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+  if(grid[r][c]===null||checked.has(r+','+c))continue;
+  const group=getGroup(r,c);group.forEach(([gr,gc])=>checked.add(gr+','+gc));
+  if(group.length>=3)matches.push(group);
+ }
+ return matches;
+}
+function resolveMatches(){
+ let chain=0;
+ while(true){
+  const groups=findMatches();if(!groups.length)break;
+  chain++;let removed=0;
+  groups.forEach(group=>group.forEach(([r,c])=>{if(grid[r][c]!==null){grid[r][c]=null;removed++}}));
+  score+=removed*10*chain;
+  // Blocks above cleared spaces fall down within their own columns.
+  for(let c=0;c<COLS;c++){const values=[];for(let r=ROWS-1;r>=0;r--)if(grid[r][c]!==null)values.push(grid[r][c]);for(let r=ROWS-1;r>=0;r--)grid[r][c]=values[ROWS-1-r]??null}
+ }
+ scoreEl.textContent=score.toLocaleString('ru-RU');
+ if(score>best){best=score;localStorage.setItem('blockRushBest',String(best));bestEl.textContent=best.toLocaleString('ru-RU')}
+ comboEl.textContent=chain>1?`ЦЕПОЧКА ×${chain}`:chain===1?'КОМБИНАЦИЯ!':'ХОРОШИЙ ХОД';
+ if(chain)playTone(520+chain*100,.14);
+ render();
+ if(grid[0].some(v=>v!==null))endGame();
+}
+function endGame(){playing=false;document.getElementById('finalScore').textContent=score.toLocaleString('ru-RU');document.getElementById('finalBest').textContent=best.toLocaleString('ru-RU');overOverlay.classList.remove('hidden');playTone(120,.25)}
+document.getElementById('play').addEventListener('click',newGame);
+document.getElementById('again').addEventListener('click',newGame);
+document.getElementById('restart').addEventListener('click',newGame);
+document.getElementById('sound').addEventListener('click',e=>{soundOn=!soundOn;e.currentTarget.textContent=soundOn?'♪':'♫̸';if(soundOn)playTone()});
+})();
+</script>
+</body>
+</html>
