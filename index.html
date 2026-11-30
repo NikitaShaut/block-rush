@@ -91,22 +91,41 @@ button{border:0;border-radius:14px;padding:13px 15px;font-weight:900;font-size:1
 (() => {
 const COLS=7, ROWS=10, COLORS=6;
 const boardEl=document.getElementById('board'), queueEl=document.getElementById('queue');
-const scoreEl=document.getElementById('score'), bestEl=document.getElementById('best'), comboEl=document.getElementById('combo');
+const scoreEl=document.getElementById('score'),
+bestEl=document.getElementById('best'),
+comboEl=document.getElementById('combo'),
+levelEl=document.getElementById('level'),
+movesEl=document.getElementById('moves');
 const startOverlay=document.getElementById('startOverlay'), overOverlay=document.getElementById('overOverlay');
 let grid, queue, score=0, best=Number(localStorage.getItem('blockRushBest')||0), playing=false, busy=false, soundOn=true, audioCtx=null;
 let level = 1;
 let moves = 0;
 bestEl.textContent=best.toLocaleString('ru-RU');
 const rand=()=>Math.floor(Math.random()*COLORS);
+
 function newGame(){
  grid=Array.from({length:ROWS},()=>Array(COLS).fill(null));
- queue=[rand(),rand(),rand()]; score=0; playing=true; busy=false;
-level=1;
-moves=0;
- scoreEl.textContent='0'; comboEl.textContent='ГОТОВ К ХОДУ';
- startOverlay.classList.add('hidden'); overOverlay.classList.add('hidden');
+
+ queue=[rand(),rand(),rand()];
+ score=0;
+ playing=true;
+ busy=false;
+
+ level=1;
+ moves=0;
+
+ scoreEl.textContent='0';
+ comboEl.textContent='ГОТОВ К ХОДУ';
+
+ levelEl.textContent='1';
+ movesEl.textContent='0';
+
+ startOverlay.classList.add('hidden');
+ overOverlay.classList.add('hidden');
+
  render();
 }
+
 function render(){
  boardEl.innerHTML='';
  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
@@ -158,24 +177,46 @@ function addPressureRow() {
     }
 }
 
-function registerMove() {
-    moves++;
 
-    const interval = updateDifficulty();
 
-    if (moves % interval === 0) {
-        addPressureRow();
-    }
-}
 
 function place(col){
  if(!playing||busy)return;
- let row=-1;for(let r=ROWS-1;r>=0;r--)if(grid[r][col]===null){row=r;break}
- if(row<0){comboEl.textContent='КОЛОНКА ЗАНЯТА';playTone(160);return}
- grid[row][col]=queue.shift();queue.push(rand());playTone(330+grid[row][col]*65);
+
+ let row=-1;
+
+ for(let r=ROWS-1;r>=0;r--){
+  if(grid[r][col]===null){
+   row=r;
+   break;
+  }
+ }
+
+ if(row<0){
+  comboEl.textContent='КОЛОНКА ЗАНЯТА';
+  playTone(160);
+  return;
+ }
+
+ grid[row][col]=queue.shift();
+ queue.push(rand());
+
+ moves++;
+ movesEl.textContent=moves;
+
+ playTone(330+grid[row][col]*65);
+
  resolveMatches();
-if (playing) registerMove();
+
+ if(playing){
+  const interval=updateDifficulty();
+
+  if(moves % interval===0){
+   addPressureRow();
+  }
+ }
 }
+
 function getGroup(sr,sc){
  const color=grid[sr][sc];if(color===null)return[];
  const seen=new Set(),stack=[[sr,sc]],group=[];
@@ -235,8 +276,8 @@ function resolveMatches(){
 
  level=1+Math.floor(score/250);
 
- document.getElementById('level').textContent=level;
- document.getElementById('moves').textContent=moves;
+ levelEl.textContent=level;
+ movesEl.textContent=moves;
 
  comboEl.textContent=chain>1?`ЦЕПОЧКА ×${chain}`:
  chain===1?'КОМБИНАЦИЯ!':'ХОРОШИЙ ХОД';
