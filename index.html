@@ -77,11 +77,15 @@ const boardEl=document.getElementById('board'), queueEl=document.getElementById(
 const scoreEl=document.getElementById('score'), bestEl=document.getElementById('best'), comboEl=document.getElementById('combo');
 const startOverlay=document.getElementById('startOverlay'), overOverlay=document.getElementById('overOverlay');
 let grid, queue, score=0, best=Number(localStorage.getItem('blockRushBest')||0), playing=false, busy=false, soundOn=true, audioCtx=null;
+let level = 1;
+let moves = 0;
 bestEl.textContent=best.toLocaleString('ru-RU');
 const rand=()=>Math.floor(Math.random()*COLORS);
 function newGame(){
  grid=Array.from({length:ROWS},()=>Array(COLS).fill(null));
  queue=[rand(),rand(),rand()]; score=0; playing=true; busy=false;
+level=1;
+moves=0;
  scoreEl.textContent='0'; comboEl.textContent='ГОТОВ К ХОДУ';
  startOverlay.classList.add('hidden'); overOverlay.classList.add('hidden');
  render();
@@ -101,12 +105,59 @@ function playTone(freq=440,duration=.07){
  if(!soundOn)return;
  try{audioCtx ||= new (window.AudioContext||window.webkitAudioContext)();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.value=freq;g.gain.setValueAtTime(.055,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+duration);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+duration)}catch(e){}
 }
+
+function updateDifficulty() {
+    level = 1 + Math.floor(score / 250);
+
+    if (level >= 8) return 2;
+    if (level >= 5) return 3;
+    if (level >= 3) return 4;
+    return 5;
+}
+
+function addPressureRow() {
+    if (!playing) return;
+
+    if (grid[0].some(cell => cell !== null)) {
+        endGame();
+        return;
+    }
+
+    grid.shift();
+
+    const newRow = Array(COLS).fill(null);
+    const count = Math.min(3 + Math.floor(level / 3), COLS - 1);
+
+    while (newRow.filter(v => v !== null).length < count) {
+        const col = Math.floor(Math.random() * COLS);
+        newRow[col] = rand();
+    }
+
+    grid.push(newRow);
+    render();
+
+    if (grid[0].some(cell => cell !== null)) {
+        endGame();
+    }
+}
+
+function registerMove() {
+    moves++;
+
+    const interval = updateDifficulty();
+
+    if (moves % interval === 0) {
+        addPressureRow();
+    }
+}
+
 function place(col){
  if(!playing||busy)return;
  let row=-1;for(let r=ROWS-1;r>=0;r--)if(grid[r][col]===null){row=r;break}
  if(row<0){comboEl.textContent='КОЛОНКА ЗАНЯТА';playTone(160);return}
  grid[row][col]=queue.shift();queue.push(rand());playTone(330+grid[row][col]*65);
  resolveMatches();
+if (playing) registerMove();
 }
 function getGroup(sr,sc){
  const color=grid[sr][sc];if(color===null)return[];
