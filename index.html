@@ -100,6 +100,7 @@ const startOverlay=document.getElementById('startOverlay'), overOverlay=document
 let grid, queue, score=0, best=Number(localStorage.getItem('blockRushBest')||0), playing=false, busy=false, soundOn=true, audioCtx=null;
 let level = 1;
 let moves = 0;
+let armor = {};
 bestEl.textContent=best.toLocaleString('ru-RU');
 const rand=()=>Math.floor(Math.random()*COLORS);
 
@@ -126,16 +127,41 @@ function newGame(){
  render();
 }
 
+
 function render(){
  boardEl.innerHTML='';
- for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
-  const el=document.createElement('div'); el.className='cell'+(grid[r][c]===null?'':' filled c'+grid[r][c]);
-  el.dataset.col=c; el.dataset.row=r; el.addEventListener('pointerdown',()=>place(c));
-  boardEl.appendChild(el);
+
+ for(let r=0;r<ROWS;r++){
+  for(let c=0;c<COLS;c++){
+   const el=document.createElement('div');
+   const value=grid[r][c];
+   const key=r+','+c;
+
+   el.className='cell'+(value===null?'':' filled c'+value);
+
+   if(value!==null && armor[key]){
+    el.classList.add('armored');
+    el.dataset.hp=armor[key];
+   }
+
+   el.dataset.col=c;
+   el.dataset.row=r;
+   el.addEventListener('pointerdown',()=>place(c));
+
+   boardEl.appendChild(el);
+  }
  }
+
  queueEl.innerHTML='';
- queue.forEach((color,i)=>{const el=document.createElement('div');el.className='next'+(i===0?' current':'');el.style.background=gradient(color);queueEl.appendChild(el)});
+
+ queue.forEach((color,i)=>{
+  const el=document.createElement('div');
+  el.className='next'+(i===0?' current':'');
+  el.style.background=gradient(color);
+  queueEl.appendChild(el);
+ });
 }
+
 function gradient(c){return ['linear-gradient(145deg,#ff729d,#e83273)','linear-gradient(145deg,#ffc45e,#ef8c24)','linear-gradient(145deg,#6ff0b2,#1cbf83)','linear-gradient(145deg,#67d9ff,#2689ed)','linear-gradient(145deg,#b99aff,#7954e8)','linear-gradient(145deg,#fff078,#d5b923)'][c]}
 function playTone(freq=440,duration=.07){
  if(!soundOn)return;
