@@ -393,6 +393,7 @@ function addPressureRow() {
     });
 
     grid.shift();
+    blockIds.shift();
 
     const newRow = Array(COLS).fill(null);
 
@@ -430,6 +431,14 @@ function addPressureRow() {
     });
 
     grid.push(newRow);
+    
+    const newIds = Array(COLS).fill(null);
+
+positions.forEach(col => {
+    newIds[col] = nextBlockId++;
+});
+
+blockIds.push(newIds);
 
     // Сохраняем новое расположение брони
     armor = shiftedArmor;
@@ -532,10 +541,12 @@ function resolveMatches(){
      }else{
       delete armor[key];
       grid[r][c]=null;
+      blockIds[r][c]=null;
       removed++;
      }
     }else{
      grid[r][c]=null;
+     blockIds[r][c]=null;
      removed++;
     }
    });
@@ -543,30 +554,34 @@ function resolveMatches(){
 
 // Стабильное падение блоков: порядок в колонках не меняется
 const newArmor = {};
+const newBlockIds = Array.from(
+    {length:ROWS},
+    () => Array(COLS).fill(null)
+);
 
 for (let c = 0; c < COLS; c++) {
     const values = [];
 
-    // Сохраняем блоки снизу вверх, в исходном порядке
     for (let r = ROWS - 1; r >= 0; r--) {
         if (grid[r][c] !== null) {
             values.push({
                 color: grid[r][c],
-                hp: armor[r + ',' + c] || 0
+                hp: armor[r + ',' + c] || 0,
+                id: blockIds[r][c]
             });
         }
     }
 
-    // Очищаем колонку
     for (let r = 0; r < ROWS; r++) {
         grid[r][c] = null;
+        blockIds[r][c] = null;
     }
 
-    // Возвращаем блоки снизу, не меняя их порядок
     values.forEach((item, index) => {
         const row = ROWS - 1 - index;
 
         grid[row][c] = item.color;
+        newBlockIds[row][c] = item.id;
 
         if (item.hp > 0) {
             newArmor[row + ',' + c] = item.hp;
@@ -574,6 +589,7 @@ for (let c = 0; c < COLS; c++) {
     });
 }
 
+blockIds = newBlockIds;
 armor = newArmor;
 
   score+=removed*10*chain;
