@@ -142,14 +142,17 @@ function playTone(freq=440,duration=.07){
  try{audioCtx ||= new (window.AudioContext||window.webkitAudioContext)();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.value=freq;g.gain.setValueAtTime(.055,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+duration);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+duration)}catch(e){}
 }
 
+
 function updateDifficulty() {
     level = 1 + Math.floor(score / 250);
 
     if (level >= 8) return 2;
-    if (level >= 5) return 3;
-    if (level >= 3) return 4;
-    return 5;
+    if (level >= 5) return 2;
+    if (level >= 3) return 2;
+
+    return 3;
 }
+
 
 function addPressureRow() {
     if (!playing) return;
