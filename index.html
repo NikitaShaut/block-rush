@@ -300,6 +300,54 @@ button{
 .modal p{color:#aab8d0;font-size:13px;line-height:1.5;margin:0 0 20px}
 .modal button{width:100%;padding:15px;background:linear-gradient(100deg,#247be9,#7255ec);font-size:14px}
 .hidden{display:none!important}
+
+.level-up-effect {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+}
+
+.level-up-effect.show {
+    visibility: visible;
+    animation: levelFlash 1.4s ease forwards;
+}
+
+.level-up-text {
+    font-size: clamp(32px, 9vw, 52px);
+    font-weight: 1000;
+    font-style: italic;
+    letter-spacing: 3px;
+    color: #fff;
+    text-shadow:
+        0 0 8px #fff,
+        0 0 20px #36cfff,
+        0 0 45px #247be9;
+}
+
+.level-up-number {
+    margin-top: 8px;
+    color: #70eaff;
+    font-size: 15px;
+    font-weight: 900;
+    letter-spacing: 5px;
+    text-shadow: 0 0 15px #247be9;
+}
+
+@keyframes levelFlash {
+    0% { opacity: 0; transform: scale(.55); }
+    18% { opacity: 1; transform: scale(1.12); }
+    35% { opacity: 1; transform: scale(1); }
+    75% { opacity: 1; }
+    100% { opacity: 0; transform: scale(1.15); }
+}
+
 /* ЭКРАН РЕКОРДОВ */
 
 #recordsScreen {
@@ -848,6 +896,10 @@ button{
 <section class="controls">
   <div class="queue-card"><div><div class="queue-label">СЛЕДУЮЩИЕ БЛОКИ</div><div style="font-size:10px;color:#7285a4;margin-top:3px">Текущий — слева</div></div><div class="queue" id="queue"></div></div>
   <div class="tip">Нажми на любую ячейку нужной колонки — блок упадёт на самое нижнее свободное место.</div>
+<div id="levelUpEffect" class="level-up-effect">
+    <div class="level-up-text">LEVEL UP!</div>
+    <div id="levelUpNumber" class="level-up-number">LEVEL 2</div>
+</div>
 <div class="actions">
     <button id="restart">↻ НОВАЯ ИГРА</button>
     <button id="sound" aria-label="Звук">♪</button>
@@ -1154,6 +1206,24 @@ function playLevelSound() {
     setTimeout(() => playTone(1100, 0.18, 'sine', 0.055), 210);
 }
 
+function showLevelUp(newLevel) {
+    const effect = document.getElementById('levelUpEffect');
+    const number = document.getElementById('levelUpNumber');
+
+    if (!effect || !number) return;
+
+    number.textContent = 'LEVEL ' + newLevel;
+
+    effect.classList.remove('show');
+
+    void effect.offsetWidth;
+
+    effect.classList.add('show');
+
+    setTimeout(() => {
+        effect.classList.remove('show');
+    }, 1400);
+}
 
 function vibrateGame(pattern = 35) {
     if (!vibrationOn) return;
@@ -1167,9 +1237,10 @@ function updateDifficulty() {
     level = 1 + Math.floor(score / 250);
 
     if (level > lastSoundLevel) {
-        playLevelSound();
-        lastSoundLevel = level;
-    }
+    playLevelSound();
+    showLevelUp(level);
+    lastSoundLevel = level;
+}
 
     if (level >= 3) return 2;
 
