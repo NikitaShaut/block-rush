@@ -1016,8 +1016,33 @@ if (falling) {
                     });
                 }
             } else if (animate && newFromBottom && value !== null) {
-                el.classList.add('pressure-rise');
-            }
+    el.classList.add('pressure-rise');
+} else if (animate && value !== null && !oldRect) {
+    el.animate([
+        {
+            transform: 'scale(.25)',
+            opacity: 0,
+            filter: 'brightness(3) saturate(1.8)',
+            boxShadow: '0 0 22px currentColor'
+        },
+        {
+            transform: 'scale(1.15)',
+            opacity: 1,
+            filter: 'brightness(1.8) saturate(1.5)',
+            boxShadow: '0 0 14px currentColor',
+            offset: 0.65
+        },
+        {
+            transform: 'scale(1)',
+            opacity: 1,
+            filter: 'brightness(1)',
+            boxShadow: '0 0 0 transparent'
+        }
+    ], {
+        duration: 380,
+        easing: 'cubic-bezier(.2,.8,.3,1)'
+    });
+}
 
             el.addEventListener('pointerdown', () => place(c));
         }
