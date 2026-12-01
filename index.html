@@ -302,6 +302,29 @@ button{border:0;border-radius:14px;padding:13px 15px;font-weight:900;font-size:1
     }
 }
 
+/* Предупреждение о новом ряду */
+.pressure-warning {
+    animation: pressureWarning .65s ease;
+}
+
+@keyframes pressureWarning {
+    0% {
+        box-shadow: 0 0 0 0 #ff303000;
+    }
+    30% {
+        box-shadow: 0 0 25px 6px #ff3030aa;
+        filter: brightness(1.4);
+    }
+    60% {
+        box-shadow: 0 0 15px 3px #ff303066;
+        filter: brightness(1.15);
+    }
+    100% {
+        box-shadow: 0 0 0 0 #ff303000;
+        filter: brightness(1);
+    }
+}
+
 </style>
 </head>
 <body>
@@ -571,7 +594,13 @@ blockIds.push(newIds);
     // Сохраняем новое расположение брони
     armor = shiftedArmor;
 
+  boardEl.classList.add('pressure-warning');
+
+  setTimeout(() => {
+    boardEl.classList.remove('pressure-warning');
     render(true, true);
+    boardEffect('pressure-effect');
+  }, 650);
     boardEffect('pressure-effect');
 
     // Проверяем, не достигли ли блоки верхней границы
@@ -583,58 +612,66 @@ blockIds.push(newIds);
 
 function animateIncomingBlock(col, row, color) {
     return new Promise(resolve => {
-        const source = queueEl.firstElementChild;
         const target = boardEl.children[row * COLS + col];
-
-        if (!source || !target) {
+        if (!target) {
             resolve();
             return;
         }
 
-        const from = source.getBoundingClientRect();
         const to = target.getBoundingClientRect();
+        const boardRect = boardEl.getBoundingClientRect();
+
+        // Начальная позиция — выше игрового поля
+        const startY = boardRect.top - to.height - 15;
+        const distance = to.top - startY;
 
         const flying = document.createElement('div');
 
         flying.style.cssText = `
             position:fixed;
-            z-index:1000;
-            left:${from.left}px;
-            top:${from.top}px;
-            width:${from.width}px;
-            height:${from.height}px;
+            z-index:2000;
+            left:${to.left}px;
+            top:${startY}px;
+            width:${to.width}px;
+            height:${to.height}px;
             border-radius:9px;
             background:${gradient(color)};
             border:1px solid #ffffff80;
-            box-shadow:0 0 18px #4de1ff99, inset 0 3px 6px #ffffff66;
+            box-shadow:
+                0 0 22px #4de1ff99,
+                inset 0 3px 6px #ffffff66;
             pointer-events:none;
-            transform-origin:top left;
+            opacity:0;
         `;
 
         document.body.appendChild(flying);
 
-        const dx = to.left - from.left;
-        const dy = to.top - from.top;
-        const sx = to.width / from.width;
-        const sy = to.height / from.height;
-
         const animation = flying.animate([
             {
-                transform:'translate(0,0) scale(1)',
-                filter:'brightness(1.8)'
+                transform:'translateY(0) scale(.7)',
+                opacity:0,
+                filter:'brightness(2.5)'
             },
             {
-                transform:`translate(${dx * 0.65}px,${dy * 0.65}px) scale(${1 + (sx - 1) * 0.65},${1 + (sy - 1) * 0.65})`,
-                filter:'brightness(1.5)',
+                transform:`translateY(${distance * 0.65}px) scale(1.05)`,
+                opacity:1,
+                filter:'brightness(1.8)',
                 offset:0.65
             },
             {
-                transform:`translate(${dx}px,${dy}px) scale(${sx},${sy})`,
+                transform:`translateY(${distance + 12}px) scale(1.12)`,
+                opacity:1,
+                filter:'brightness(2)',
+                offset:0.88
+            },
+            {
+                transform:`translateY(${distance}px) scale(1)`,
+                opacity:1,
                 filter:'brightness(1)'
             }
         ], {
-            duration:380,
-            easing:'cubic-bezier(.2,.7,.25,1)'
+            duration:480,
+            easing:'cubic-bezier(.15,.65,.3,1)'
         });
 
         animation.onfinish = () => {
@@ -648,7 +685,6 @@ function animateIncomingBlock(col, row, color) {
         };
     });
 }
-
 
 async function place(col) {
     if (!playing || busy) return;
