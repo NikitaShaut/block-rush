@@ -325,6 +325,48 @@ button{border:0;border-radius:14px;padding:13px 15px;font-weight:900;font-size:1
     }
 }
 
+.pressure-counter {
+    margin: 10px auto;
+    padding: 10px 14px;
+    width: fit-content;
+    border-radius: 12px;
+    background: #241a24;
+    border: 1px solid #ff6b6b66;
+    color: #ff8585;
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    text-align: center;
+    box-shadow: 0 0 14px #ff454522;
+}
+
+/* Новые блоки поднимаются снизу */
+.cell.pressure-rise {
+    animation: pressureRise .6s cubic-bezier(.18,.75,.3,1.15) both;
+    z-index: 10;
+}
+
+@keyframes pressureRise {
+    0% {
+        transform: translateY(650%) scale(.75);
+        opacity: 0;
+        filter: brightness(2.5);
+    }
+    65% {
+        transform: translateY(-12%) scale(1.08);
+        opacity: 1;
+        filter: brightness(1.8);
+    }
+    82% {
+        transform: translateY(5%) scale(.96);
+    }
+    100% {
+        transform: translateY(0) scale(1);
+        opacity: 1;
+        filter: brightness(1);
+    }
+}
+
 </style>
 </head>
 <body>
@@ -348,6 +390,9 @@ button{border:0;border-radius:14px;padding:13px 15px;font-weight:900;font-size:1
     <strong id="moves">0</strong>
   </div>
 </section>
+<div class="pressure-counter" id="pressureCounter">
+    НОВЫЙ РЯД ЧЕРЕЗ 3 ХОДА
+</div>
 <div class="board-wrap">
   <div class="board-top"><span>ВЫБЕРИ КОЛОНКУ</span><span id="combo">ГОТОВ К ХОДУ</span></div>
   <div id="board" aria-label="Игровое поле"></div>
@@ -365,6 +410,7 @@ button{border:0;border-radius:14px;padding:13px 15px;font-weight:900;font-size:1
 const COLS=7, ROWS=10, COLORS=6;
 const boardEl=document.getElementById('board'), queueEl=document.getElementById('queue');
 const scoreEl=document.getElementById('score'),
+pressureCounterEl=document.getElementById('pressureCounter'),
 bestEl=document.getElementById('best'),
 comboEl=document.getElementById('combo'),
 levelEl=document.getElementById('level'),
@@ -400,6 +446,7 @@ armor={};
 
  levelEl.textContent='1';
  movesEl.textContent='0';
+ updatePressureCounter(updateDifficulty());
 
  startOverlay.classList.add('hidden');
  overOverlay.classList.add('hidden');
@@ -422,7 +469,7 @@ function boardEffect(effect){
     boardEl.addEventListener('animationend',finish);
 }
 
-function render(animate = false, newFromTop = false){
+function render(animate = false, newFromBottom = false){
     const oldPositions = {};
 
     if (animate) {
@@ -446,11 +493,11 @@ function render(animate = false, newFromTop = false){
 
             el.className = 'cell' + (value === null ? '' : ' filled c' + value);
             if (
-    newFromTop &&
+    newFromBottom &&
     value !== null &&
     !oldPositions[id]
 ) {
-    el.classList.add('pressure-drop');
+    el.classList.add('pressure-rise');
 }
 
 
@@ -521,7 +568,12 @@ function updateDifficulty() {
     return 3;
 }
 
+function updatePressureCounter(interval) {
+    const remaining = interval - (moves % interval);
 
+    pressureCounterEl.textContent =
+        `НОВЫЙ РЯД ЧЕРЕЗ ${remaining} ${remaining === 1 ? 'ХОД' : remaining < 5 ? 'ХОДА' : 'ХОДОВ'}`;
+}
 
 function addPressureRow() {
     if (!playing) return;
@@ -600,8 +652,7 @@ blockIds.push(newIds);
     boardEl.classList.remove('pressure-warning');
     render(true, true);
     boardEffect('pressure-effect');
-  }, 650);
-    boardEffect('pressure-effect');
+}, 650);
 
     // Проверяем, не достигли ли блоки верхней границы
     if (grid[0].some(cell => cell !== null)) {
@@ -689,14 +740,14 @@ function animateIncomingBlock(col, row, color) {
 async function place(col) {
     if (!playing || busy) return;
 
-    let row = -1;
+let row=-1;
 
-    for (let r = ROWS - 1; r >= 0; r--) {
-        if (grid[r][col] === null) {
-            row = r;
-            break;
-        }
+for(let r=0;r<ROWS;r++){
+    if(grid[r][col]===null){
+        row=r;
+        break;
     }
+}
 
     if (row < 0) {
         comboEl.textContent = 'КОЛОНКА ЗАНЯТА';
@@ -729,13 +780,15 @@ async function place(col) {
 
     busy = false;
 
-    if (playing) {
-        const interval = updateDifficulty();
+if(playing){
+    const interval=updateDifficulty();
 
-        if (moves % interval === 0) {
-            addPressureRow();
-        }
+    if(moves % interval===0){
+        addPressureRow();
     }
+
+    updatePressureCounter(interval);
+}
 }
 
 function getGroup(sr,sc){
