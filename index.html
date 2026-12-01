@@ -740,12 +740,19 @@ function animateIncomingBlock(col, row, color) {
 async function place(col) {
     if (!playing || busy) return;
 
-let row=-1;
+let row = -1;
 
-for(let r=ROWS-1;r>=0;r--){
-    if(grid[r][col]===null){
-        row=r;
+for (let r = 0; r < ROWS; r++) {
+    if (grid[r][col] !== null) {
+        row = r - 1;
         break;
+    }
+}
+
+if (row === -1) {
+    row = ROWS - 1;
+    while (row >= 0 && grid[row][col] !== null) {
+        row--;
     }
 }
 
