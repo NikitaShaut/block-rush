@@ -876,6 +876,7 @@ const settingsVibration = document.getElementById('settingsVibration');
 
 let vibrationOn = localStorage.getItem('blockRushVibration') === 'true';
 let grid, queue, score=0, best=Number(localStorage.getItem('blockRushBest')||0), playing=false, busy=false, soundOn=true, audioCtx=null;
+let lastSoundLevel = 1;
 let level = 1;
 let moves = 0;
 let lastPlacedCell = null;
@@ -894,6 +895,7 @@ function newGame(){
 
  queue=[rand(),rand(),rand()];
  score=0;
+lastSoundLevel = 1;
  playing=true;
  busy=false;
 
@@ -1076,10 +1078,57 @@ queue.forEach((color, i) => {
 }
 
 function gradient(c){return ['linear-gradient(145deg,#ff729d,#e83273)','linear-gradient(145deg,#ffc45e,#ef8c24)','linear-gradient(145deg,#6ff0b2,#1cbf83)','linear-gradient(145deg,#67d9ff,#2689ed)','linear-gradient(145deg,#b99aff,#7954e8)','linear-gradient(145deg,#fff078,#d5b923)'][c]}
-function playTone(freq=440,duration=.07){
- if(!soundOn)return;
- try{audioCtx ||= new (window.AudioContext||window.webkitAudioContext)();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.value=freq;g.gain.setValueAtTime(.055,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+duration);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+duration)}catch(e){}
+function playTone(freq = 440, duration = 0.07, type = 'sine', volume = 0.055) {
+    if (!soundOn) return;
+
+    try {
+        audioCtx ||= new (window.AudioContext || window.webkitAudioContext)();
+
+        if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+        }
+
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+
+        o.type = type;
+        o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+
+        g.gain.setValueAtTime(volume, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(
+            0.001,
+            audioCtx.currentTime + duration
+        );
+
+        o.connect(g);
+        g.connect(audioCtx.destination);
+
+        o.start();
+        o.stop(audioCtx.currentTime + duration);
+    } catch (e) {}
 }
+
+function playClearSound(count = 3) {
+    if (!soundOn) return;
+
+    if (count >= 6) {
+        playTone(520, 0.09, 'triangle', 0.07);
+        setTimeout(() => playTone(780, 0.12, 'triangle', 0.065), 80);
+        setTimeout(() => playTone(1040, 0.16, 'sine', 0.06), 170);
+    } else {
+        playTone(420, 0.07, 'triangle', 0.045);
+        setTimeout(() => playTone(620, 0.09, 'sine', 0.04), 55);
+    }
+}
+
+function playLevelSound() {
+    if (!soundOn) return;
+
+    playTone(660, 0.1, 'triangle', 0.06);
+    setTimeout(() => playTone(880, 0.13, 'triangle', 0.06), 100);
+    setTimeout(() => playTone(1100, 0.18, 'sine', 0.055), 210);
+}
+
 
 function vibrateGame(pattern = 35) {
     if (!vibrationOn) return;
@@ -1092,8 +1141,11 @@ function vibrateGame(pattern = 35) {
 function updateDifficulty() {
     level = 1 + Math.floor(score / 250);
 
-    if (level >= 8) return 2;
-    if (level >= 5) return 2;
+    if (level > lastSoundLevel) {
+        playLevelSound();
+        lastSoundLevel = level;
+    }
+
     if (level >= 3) return 2;
 
     return 3;
@@ -1472,6 +1524,8 @@ if (totalBlocks >= 6) {
 } else {
     vibrateGame(35);
 }
+
+playClearSound(totalBlocks);
 
 await animateMatchRemoval(groups);
 
