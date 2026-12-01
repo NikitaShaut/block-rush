@@ -271,6 +271,201 @@ button{border:0;border-radius:14px;padding:13px 15px;font-weight:900;font-size:1
 .modal p{color:#aab8d0;font-size:13px;line-height:1.5;margin:0 0 20px}
 .modal button{width:100%;padding:15px;background:linear-gradient(100deg,#247be9,#7255ec);font-size:14px}
 .hidden{display:none!important}
+/* ЭКРАН РЕКОРДОВ */
+
+#recordsScreen {
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 30px 24px;
+    background: radial-gradient(
+        ellipse at 50% 35%,
+        #20385c 0%,
+        #101a2d 45%,
+        #070b15 100%
+    );
+    text-align: center;
+}
+
+#recordsScreen h2 {
+    font-size: 28px;
+    letter-spacing: 3px;
+    margin-bottom: 35px;
+}
+
+.record-card {
+    width: 100%;
+    max-width: 280px;
+    padding: 28px 20px;
+    border: 1px solid #4de1ff55;
+    border-radius: 18px;
+    background: #ffffff0a;
+    margin-bottom: 35px;
+}
+
+.record-card span {
+    display: block;
+    color: #91a0ba;
+    font-size: 11px;
+    letter-spacing: 2px;
+}
+
+.record-card strong {
+    display: block;
+    color: #ffe66d;
+    font-size: 42px;
+    margin-top: 12px;
+}
+
+#recordsScreen button {
+    width: 100%;
+    max-width: 280px;
+    min-height: 55px;
+}
+
+/* ЭКРАН НАСТРОЕК */
+
+#settingsScreen {
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 30px 24px;
+    background: radial-gradient(
+        ellipse at 50% 35%,
+        #20385c 0%,
+        #101a2d 45%,
+        #070b15 100%
+    );
+    text-align: center;
+}
+
+#settingsScreen h2 {
+    font-size: 28px;
+    letter-spacing: 3px;
+    margin-bottom: 35px;
+}
+
+.settings-card {
+    width: 100%;
+    max-width: 310px;
+    padding: 10px 20px;
+    border: 1px solid #4de1ff55;
+    border-radius: 18px;
+    background: #ffffff0a;
+    margin-bottom: 30px;
+}
+
+.setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    padding: 16px 0;
+    color: #dce8ff;
+    font-size: 12px;
+    letter-spacing: 2px;
+}
+
+.setting-row + .setting-row {
+    border-top: 1px solid #ffffff15;
+}
+
+.setting-row button {
+    min-width: 90px;
+    min-height: 40px;
+    font-size: 11px;
+}
+
+#settingsScreen > button {
+    width: 100%;
+    max-width: 310px;
+    min-height: 55px;
+}
+
+/* ГЛАВНЫЙ ЭКРАН */
+
+#app {
+    position: relative;
+}
+
+#mainMenu {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 30px 24px;
+    background:
+        radial-gradient(ellipse at 50% 35%, #20385c 0%, #101a2d 45%, #070b15 100%);
+    text-align: center;
+}
+
+.menu-logo {
+    font-size: 13px;
+    letter-spacing: 5px;
+    color: var(--cyan);
+    font-weight: 900;
+}
+
+.menu-title {
+    font-size: clamp(42px, 12vw, 58px);
+    font-weight: 1000;
+    letter-spacing: 2px;
+    margin: 10px 0;
+    text-shadow: 0 0 25px #4de1ff66;
+}
+
+.menu-subtitle {
+    color: #91a0ba;
+    font-size: 11px;
+    letter-spacing: 2px;
+    margin-bottom: 38px;
+}
+
+.menu-buttons {
+    width: 100%;
+    max-width: 310px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.menu-buttons button {
+    min-height: 55px;
+    font-size: 14px;
+    letter-spacing: 1px;
+    border: 1px solid #ffffff18;
+    background: linear-gradient(110deg, #1b2c47, #172238);
+}
+
+.menu-buttons .primary {
+    background: linear-gradient(100deg, #247be9, #7255ec);
+    box-shadow: 0 8px 28px #315ee755;
+}
+
+.menu-best {
+    margin-top: 30px;
+    color: #91a0ba;
+    font-size: 11px;
+    letter-spacing: 2px;
+}
+
+.menu-best strong {
+    color: #ffe66d;
+    font-size: 18px;
+    display: block;
+    margin-top: 7px;
+}
 @media(max-height:700px){#app{gap:8px;padding-top:calc(env(safe-area-inset-top) + 7px);padding-bottom:calc(env(safe-area-inset-bottom) + 7px)}h1{font-size:21px}.stat{padding:7px 12px}.stat strong{font-size:19px}.board-wrap{padding:8px}.queue-card{padding:7px 11px}.next{width:27px;height:27px}.next.current{width:33px;height:33px}.tip{font-size:10px}}
 
 /* Реальное падение нового блока в клетку */
@@ -532,7 +727,68 @@ button{border:0;border-radius:14px;padding:13px 15px;font-weight:900;font-size:1
 </head>
 <body>
 <div id="app">
-<header><div><div class="brand">ARCADE PUZZLE</div><h1>BLOCK RUSH</h1></div><div class="pill">7 × 10 GRID</div></header>
+  <div id="mainMenu">
+    <div class="menu-logo">ARCADE PUZZLE</div>
+
+    <div class="menu-title">BLOCK RUSH</div>
+
+    <div class="menu-subtitle">
+        СОБИРАЙ • РАЗРУШАЙ • ПОБЕЖДАЙ
+    </div>
+    
+    
+
+    <div class="menu-buttons">
+        <button class="primary" id="menuPlay">
+            ИГРАТЬ
+        </button>
+
+        <button id="menuRecords">
+            🏆 РЕКОРДЫ
+        </button>
+
+        <button id="menuSettings">
+            ⚙ НАСТРОЙКИ
+        </button>
+    </div>
+
+    <div class="menu-best">
+        ЛУЧШИЙ РЕЗУЛЬТАТ
+        <strong id="menuBest">0</strong>
+    </div>
+</div> <!-- закрытие mainMenu -->
+
+<div id="recordsScreen" class="hidden">
+    <h2>🏆 РЕКОРДЫ</h2>
+
+    <div class="record-card">
+        <span>ЛУЧШИЙ РЕЗУЛЬТАТ</span>
+        <strong id="recordsBest">0</strong>
+    </div>
+
+    <button id="recordsBack">НАЗАД</button>
+</div>
+
+<div id="settingsScreen" class="hidden">
+    <h2>⚙ НАСТРОЙКИ</h2>
+
+    <div class="settings-card">
+        <div class="setting-row">
+            <span>ЗВУК</span>
+            <button id="settingsSound">ВКЛ</button>
+        </div>
+
+        <div class="setting-row">
+            <span>ВИБРАЦИЯ</span>
+            <button id="settingsVibration">ВЫКЛ</button>
+        </div>
+    </div>
+
+    <button id="settingsBack">НАЗАД</button>
+</div>
+
+<header>
+  <div><div class="brand">ARCADE PUZZLE</div><h1>BLOCK RUSH</h1></div><div class="pill">7 × 10 GRID</div></header>
 <section class="stats">
   <div class="stat">
     <span>SCORE</span>
@@ -563,7 +819,11 @@ button{border:0;border-radius:14px;padding:13px 15px;font-weight:900;font-size:1
 <section class="controls">
   <div class="queue-card"><div><div class="queue-label">СЛЕДУЮЩИЕ БЛОКИ</div><div style="font-size:10px;color:#7285a4;margin-top:3px">Текущий — слева</div></div><div class="queue" id="queue"></div></div>
   <div class="tip">Нажми на любую ячейку нужной колонки — блок упадёт на самое нижнее свободное место.</div>
-  <div class="actions"><button id="restart">↻  НОВАЯ ИГРА</button><button id="sound" aria-label="Звук">♪</button></div>
+<div class="actions">
+    <button id="restart">↻ НОВАЯ ИГРА</button>
+    <button id="sound" aria-label="Звук">♪</button>
+    <button id="homeButton">⌂ ГЛАВНАЯ</button>
+</div>
 </section>
 </div>
 <script>
@@ -577,6 +837,15 @@ comboEl=document.getElementById('combo'),
 levelEl=document.getElementById('level'),
 movesEl=document.getElementById('moves');
 const startOverlay=document.getElementById('startOverlay'), overOverlay=document.getElementById('overOverlay');
+const mainMenu = document.getElementById('mainMenu');
+const menuBestEl = document.getElementById('menuBest');
+const recordsScreen = document.getElementById('recordsScreen');
+const recordsBestEl = document.getElementById('recordsBest');
+const settingsScreen = document.getElementById('settingsScreen');
+const settingsSound = document.getElementById('settingsSound');
+const settingsVibration = document.getElementById('settingsVibration');
+
+let vibrationOn = localStorage.getItem('blockRushVibration') === 'true';
 let grid, queue, score=0, best=Number(localStorage.getItem('blockRushBest')||0), playing=false, busy=false, soundOn=true, audioCtx=null;
 let level = 1;
 let moves = 0;
@@ -586,6 +855,7 @@ let armor = {};
 let blockIds = [];
 let nextBlockId = 1;
 bestEl.textContent=best.toLocaleString('ru-RU');
+menuBestEl.textContent = best.toLocaleString('ru-RU');
 const rand=()=>Math.floor(Math.random()*COLORS);
 
 function newGame(){
@@ -611,6 +881,7 @@ armor={};
 
  startOverlay.classList.add('hidden');
  overOverlay.classList.add('hidden');
+ mainMenu.classList.add('hidden');
 
  render();
 }
@@ -781,6 +1052,13 @@ function playTone(freq=440,duration=.07){
  try{audioCtx ||= new (window.AudioContext||window.webkitAudioContext)();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.value=freq;g.gain.setValueAtTime(.055,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+duration);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+duration)}catch(e){}
 }
 
+function vibrateGame(pattern = 35) {
+    if (!vibrationOn) return;
+
+    if (navigator.vibrate) {
+        navigator.vibrate(pattern);
+    }
+}
 
 function updateDifficulty() {
     level = 1 + Math.floor(score / 250);
@@ -1154,9 +1432,19 @@ let biggestCombo = 0;
 
  while(true){
   const groups=findMatches();
-  if(!groups.length)break;
+if(!groups.length)break;
 
-  await animateMatchRemoval(groups);
+const totalBlocks = groups.reduce(
+    (sum, group) => sum + group.length, 0
+);
+
+if (totalBlocks >= 6) {
+    vibrateGame([35, 25, 55]);
+} else {
+    vibrateGame(35);
+}
+
+await animateMatchRemoval(groups);
 
   chain++;
   let removed=0;
@@ -1250,7 +1538,7 @@ if(score > best){
     localStorage.setItem('blockRushBest', String(best));
 
     bestEl.textContent = best.toLocaleString('ru-RU');
-
+    menuBestEl.textContent = best.toLocaleString('ru-RU');
     bestEl.classList.remove('new-record');
     void bestEl.offsetWidth;
     bestEl.classList.add('new-record');
@@ -1292,6 +1580,59 @@ if (biggestCombo >= 6) {
 
 function endGame(){playing=false;document.getElementById('finalScore').textContent=score.toLocaleString('ru-RU');document.getElementById('finalBest').textContent=best.toLocaleString('ru-RU');overOverlay.classList.remove('hidden');playTone(120,.25)}
 document.getElementById('play').addEventListener('click',newGame);
+document.getElementById('menuPlay').addEventListener('click', newGame);
+document.getElementById('menuRecords').addEventListener('click', () => {
+    mainMenu.classList.add('hidden');
+    recordsScreen.classList.remove('hidden');
+    recordsBestEl.textContent = menuBestEl.textContent;
+});
+
+document.getElementById('recordsBack').addEventListener('click', () => {
+    recordsScreen.classList.add('hidden');
+    mainMenu.classList.remove('hidden');
+});
+
+document.getElementById('homeButton').addEventListener('click', () => {
+    if (!playing) return;
+
+    if (busy) {
+        comboEl.textContent = 'ДОЖДИСЬ ЗАВЕРШЕНИЯ ХОДА';
+        return;
+    }
+
+    const confirmed = confirm('Вернуться в главное меню? Текущая игра будет завершена.');
+
+    if (!confirmed) return;
+
+    playing = false;
+    overOverlay.classList.add('hidden');
+    mainMenu.classList.remove('hidden');
+});
+
+document.getElementById('menuSettings').addEventListener('click', () => {
+    mainMenu.classList.add('hidden');
+    settingsScreen.classList.remove('hidden');
+
+    settingsSound.textContent = soundOn ? 'ВКЛ' : 'ВЫКЛ';
+    settingsVibration.textContent = vibrationOn ? 'ВКЛ' : 'ВЫКЛ';
+});
+
+document.getElementById('settingsBack').addEventListener('click', () => {
+    settingsScreen.classList.add('hidden');
+    mainMenu.classList.remove('hidden');
+});
+
+settingsSound.addEventListener('click', () => {
+    soundOn = !soundOn;
+    settingsSound.textContent = soundOn ? 'ВКЛ' : 'ВЫКЛ';
+});
+
+settingsVibration.addEventListener('click', () => {
+    vibrationOn = !vibrationOn;
+    localStorage.setItem('blockRushVibration', vibrationOn);
+    settingsVibration.textContent = vibrationOn ? 'ВКЛ' : 'ВЫКЛ';
+});
+
 document.getElementById('again').addEventListener('click',newGame);
 document.getElementById('restart').addEventListener('click',newGame);
 document.getElementById('sound').addEventListener('click',e=>{soundOn=!soundOn;e.currentTarget.textContent=soundOn?'♪':'♫̸';if(soundOn)playTone()});
