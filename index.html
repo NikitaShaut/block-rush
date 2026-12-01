@@ -260,10 +260,39 @@ h1{font-size:25px;line-height:1;margin:4px 0 0;font-weight:950;letter-spacing:1p
 }
 
 .tip{text-align:center;color:#8fa1bd;font-size:11px;line-height:1.35}
-.actions{display:flex;gap:9px}
-button{border:0;border-radius:14px;padding:13px 15px;font-weight:900;font-size:13px;color:white;background:#1a2942}
-#restart{flex:1;background:linear-gradient(100deg,#247be9,#7255ec);box-shadow:0 7px 20px #315ee744}
-#sound{width:48px}
+.actions{
+    display:flex;
+    gap:8px;
+    align-items:stretch;
+}
+
+button{
+    border:0;
+    border-radius:14px;
+    padding:13px 12px;
+    font-weight:900;
+    font-size:12px;
+    color:white;
+    background:#1a2942;
+    cursor:pointer;
+}
+
+#restart{
+    flex:1;
+    background:linear-gradient(100deg,#247be9,#7255ec);
+    box-shadow:0 7px 20px #315ee744;
+}
+
+#sound{
+    width:46px;
+    flex-shrink:0;
+}
+
+#homeButton{
+    flex:1;
+    background:linear-gradient(100deg,#263a56,#1a2942);
+    border:1px solid #3b5273;
+}
 .overlay{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:24px;background:#070b15dd;backdrop-filter:blur(10px);border-radius:22px}
 .modal{width:100%;max-width:330px;text-align:center;background:linear-gradient(150deg,#1b2a45,#101827);border:1px solid #354968;border-radius:24px;padding:28px 22px;box-shadow:0 20px 60px #0009}
 .logo{font-size:12px;letter-spacing:4px;color:var(--cyan);font-weight:950}
