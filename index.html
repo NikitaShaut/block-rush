@@ -154,8 +154,38 @@ h1{font-size:25px;line-height:1;margin:4px 0 0;font-weight:950;letter-spacing:1p
 .queue-card{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#111b2d;border:1px solid #293b58;border-radius:17px;padding:10px 13px}
 .queue-label{font-size:10px;color:var(--muted);font-weight:900;letter-spacing:1.3px}
 .queue{display:flex;gap:9px;align-items:center}
-.next{width:32px;height:32px;border-radius:9px;border:1px solid #ffffff35;box-shadow:inset 0 2px 4px #ffffff55,inset 0 -4px 6px #0003}
-.next.current{width:38px;height:38px;outline:2px solid var(--cyan);outline-offset:2px}
+.next {
+    width:32px;
+    height:32px;
+    border-radius:9px;
+    border:1px solid #ffffff35;
+    box-shadow:inset 0 2px 4px #ffffff55,inset 0 -4px 6px #0003;
+    position:relative;
+    transition:width .28s ease,height .28s ease,box-shadow .28s ease;
+}
+
+.next.current {
+    width:38px;
+    height:38px;
+    outline:2px solid var(--cyan);
+    outline-offset:2px;
+    box-shadow:
+        0 0 15px #4de1ff88,
+        inset 0 2px 5px #ffffff77,
+        inset 0 -4px 6px #0003;
+    animation:queuePulse 1.5s ease-in-out infinite;
+}
+
+@keyframes queuePulse {
+    0%,100% {
+        filter:brightness(1);
+        box-shadow:0 0 10px #4de1ff55,inset 0 2px 5px #ffffff77;
+    }
+    50% {
+        filter:brightness(1.35);
+        box-shadow:0 0 20px #4de1ffcc,inset 0 2px 5px #ffffff99;
+    }
+}
 .tip{text-align:center;color:#8fa1bd;font-size:11px;line-height:1.35}
 .actions{display:flex;gap:9px}
 button{border:0;border-radius:14px;padding:13px 15px;font-weight:900;font-size:13px;color:white;background:#1a2942}
@@ -364,6 +394,42 @@ button{border:0;border-radius:14px;padding:13px 15px;font-weight:900;font-size:1
         transform: translateY(0) scale(1);
         opacity: 1;
         filter: brightness(1);
+    }
+}
+
+.board-wrap.pressure-rise-wrap::after {
+    content:"";
+    position:absolute;
+    left:10px;
+    right:10px;
+    bottom:8px;
+    height:5px;
+    border-radius:50%;
+    background:linear-gradient(
+        90deg,
+        transparent,
+        #36dfff,
+        #ffffff,
+        #36dfff,
+        transparent
+    );
+    box-shadow:0 0 12px #36dfff, 0 0 25px #36dfff;
+    pointer-events:none;
+    animation:pressureEdgeRise .75s ease-out both;
+}
+
+@keyframes pressureEdgeRise {
+    0% {
+        opacity:0;
+        transform:translateY(22px) scaleX(.3);
+    }
+    35% {
+        opacity:1;
+        transform:translateY(0) scaleX(1);
+    }
+    100% {
+        opacity:0;
+        transform:translateY(-20px) scaleX(1.15);
     }
 }
 
@@ -586,12 +652,54 @@ if (falling) {
 
     queueEl.innerHTML = '';
 
-    queue.forEach((color, i) => {
-        const el = document.createElement('div');
-        el.className = 'next' + (i === 0 ? ' current' : '');
-        el.style.background = gradient(color);
-        queueEl.appendChild(el);
-    });
+    const oldQueue = Array.from(queueEl.children);
+const oldRects = oldQueue.map(el => el.getBoundingClientRect());
+
+queueEl.innerHTML = '';
+
+queue.forEach((color, i) => {
+    const el = document.createElement('div');
+    el.className = 'next' + (i === 0 ? ' current' : '');
+    el.style.background = gradient(color);
+    queueEl.appendChild(el);
+
+    const oldIndex = i + 1;
+
+    if (oldRects[oldIndex]) {
+        const newRect = el.getBoundingClientRect();
+
+        const dx = oldRects[oldIndex].left - newRect.left;
+        const dy = oldRects[oldIndex].top - newRect.top;
+
+        el.animate([
+            {
+                transform: `translate(${dx}px, ${dy}px) scale(.92)`,
+                opacity: .75
+            },
+            {
+                transform: 'translate(0, 0) scale(1)',
+                opacity: 1
+            }
+        ], {
+            duration: 320,
+            easing: 'cubic-bezier(.2,.75,.3,1)'
+        });
+    } else {
+        el.animate([
+            {
+                transform: 'translateX(18px) scale(.65)',
+                opacity: 0
+            },
+            {
+                transform: 'translateX(0) scale(1)',
+                opacity: 1
+            }
+        ], {
+            duration: 360,
+            easing: 'cubic-bezier(.2,.75,.3,1)'
+        });
+    }
+});
 }
 
 function gradient(c){return ['linear-gradient(145deg,#ff729d,#e83273)','linear-gradient(145deg,#ffc45e,#ef8c24)','linear-gradient(145deg,#6ff0b2,#1cbf83)','linear-gradient(145deg,#67d9ff,#2689ed)','linear-gradient(145deg,#b99aff,#7954e8)','linear-gradient(145deg,#fff078,#d5b923)'][c]}
@@ -691,11 +799,21 @@ blockIds.push(newIds);
 
   boardEl.classList.add('pressure-warning');
 
-  setTimeout(() => {
+  setTimeout(()=>{
     boardEl.classList.remove('pressure-warning');
-    render(true, true);
+
+    const wrap = boardEl.parentElement;
+    wrap.classList.remove('pressure-rise-wrap');
+    void wrap.offsetWidth;
+    wrap.classList.add('pressure-rise-wrap');
+
+    render(true,true);
     boardEffect('pressure-effect');
-}, 650);
+
+    setTimeout(()=>{
+        wrap.classList.remove('pressure-rise-wrap');
+    },800);
+},650);
 
     // Проверяем, не достигли ли блоки верхней границы
     if (grid[0].some(cell => cell !== null)) {
