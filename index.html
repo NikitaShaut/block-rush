@@ -186,6 +186,79 @@ h1{font-size:25px;line-height:1;margin:4px 0 0;font-weight:950;letter-spacing:1p
         box-shadow:0 0 20px #4de1ffcc,inset 0 2px 5px #ffffff99;
     }
 }
+
+/* Эффекты больших комбинаций */
+
+.combo-flash {
+    animation: comboFlash .45s ease;
+}
+
+.combo-shake {
+    animation: comboShake .4s ease;
+}
+
+.combo-mega {
+    animation: comboMega .7s ease;
+}
+
+@keyframes comboFlash {
+    0%, 100% {
+        filter: brightness(1);
+    }
+    45% {
+        filter: brightness(1.8);
+        box-shadow: 0 0 25px #ffe66d;
+    }
+}
+
+@keyframes comboShake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-5px); }
+    40% { transform: translateX(5px); }
+    60% { transform: translateX(-3px); }
+    80% { transform: translateX(3px); }
+}
+
+@keyframes comboMega {
+    0% {
+        filter: brightness(1);
+        transform: scale(1);
+        box-shadow: 0 0 0 transparent;
+    }
+    35% {
+        filter: brightness(2);
+        transform: scale(1.025);
+        box-shadow: 0 0 35px #ffae00;
+    }
+    100% {
+        filter: brightness(1);
+        transform: scale(1);
+        box-shadow: 0 0 0 transparent;
+    }
+}
+
+.new-record {
+    animation: recordCelebration .8s ease;
+}
+
+@keyframes recordCelebration {
+    0% {
+        transform:scale(1);
+        color:var(--text);
+        text-shadow:none;
+    }
+    35% {
+        transform:scale(1.3);
+        color:#ffe66d;
+        text-shadow:0 0 12px #ffd700, 0 0 25px #ffae00;
+    }
+    100% {
+        transform:scale(1);
+        color:var(--text);
+        text-shadow:none;
+    }
+}
+
 .tip{text-align:center;color:#8fa1bd;font-size:11px;line-height:1.35}
 .actions{display:flex;gap:9px}
 button{border:0;border-radius:14px;padding:13px 15px;font-weight:900;font-size:13px;color:white;background:#1a2942}
@@ -1075,8 +1148,9 @@ async function animateMatchRemoval(groups) {
 }
 
 async function resolveMatches(){
- let chain=0;
- let stopChain=false;
+ let chain = 0;
+let stopChain = false;
+let biggestCombo = 0;
 
  while(true){
   const groups=findMatches();
@@ -1111,6 +1185,8 @@ async function resolveMatches(){
     }
    });
   });
+
+  biggestCombo = Math.max(biggestCombo, removed);
 
 // Стабильное падение блоков: порядок в колонках не меняется
 const newArmor = {};
@@ -1152,7 +1228,11 @@ for (let c = 0; c < COLS; c++) {
 blockIds = newBlockIds;
 armor = newArmor;
 
-  score+=removed*10*chain;
+  const sizeBonus = removed >= 6 ? 150 :
+                 removed === 5 ? 80 :
+                 removed === 4 ? 40 : 0;
+
+score += removed * 10 * chain + sizeBonus * chain;
 
   // Если броня пережила комбинацию,
   // не повторяем комбинацию бесконечно
@@ -1161,21 +1241,49 @@ armor = newArmor;
 
  scoreEl.textContent=score.toLocaleString('ru-RU');
 
- if(score>best){
-  best=score;
-  localStorage.setItem('blockRushBest',String(best));
-  bestEl.textContent=best.toLocaleString('ru-RU');
- }
+let recordBroken = false;
+
+if(score > best){
+    recordBroken = true;
+    best = score;
+
+    localStorage.setItem('blockRushBest', String(best));
+
+    bestEl.textContent = best.toLocaleString('ru-RU');
+
+    bestEl.classList.remove('new-record');
+    void bestEl.offsetWidth;
+    bestEl.classList.add('new-record');
+
+    playTone(880, .2);
+}
 
  level=1+Math.floor(score/250);
  levelEl.textContent=level;
  movesEl.textContent=moves;
 
- comboEl.textContent=chain>1?`ЦЕПОЧКА ×${chain}`:
- chain===1?'КОМБИНАЦИЯ!':'ХОРОШИЙ ХОД';
+ comboEl.textContent = recordBroken ? 'НОВЫЙ РЕКОРД!' :
+    biggestCombo >= 6 ? '🔥 МЕГА-КОМБО! +150' :
+    biggestCombo === 5 ? '⚡ СУПЕР-КОМБО! +80' :
+    biggestCombo === 4 ? '✨ КОМБО! +40' :
+    chain > 1 ? `ЦЕПОЧКА ×${chain}` :
+    chain === 1 ? 'КОМБИНАЦИЯ!' : 'ХОРОШИЙ ХОД';
+    
+ if (chain) {
+    playTone(520 + chain * 100, .14);
+    boardEffect('combo-effect');
+}
 
- if(chain)playTone(520+chain*100,.14);
- if(chain)boardEffect('combo-effect');
+if (biggestCombo >= 6) {
+    boardEffect('combo-mega');
+    playTone(1100, .3);
+} else if (biggestCombo === 5) {
+    boardEffect('combo-shake');
+    playTone(850, .22);
+} else if (biggestCombo === 4) {
+    boardEffect('combo-flash');
+    playTone(700, .16);
+}
 
  render(true);
 
