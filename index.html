@@ -742,7 +742,7 @@ async function place(col) {
 
 let row=-1;
 
-for(let r=0;r<ROWS;r++){
+for(let r=ROWS-1;r>=0;r--){
     if(grid[r][col]===null){
         row=r;
         break;
