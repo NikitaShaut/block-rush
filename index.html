@@ -907,8 +907,18 @@ button{
 </div>
 </section>
 </div>
+<script src="https://unpkg.com/@vkontakte/vk-bridge@2.5.1/dist/browser.min.js"></script>
 <script>
 (() => {
+ if (
+    window.vkBridge &&
+    typeof window.vkBridge.send === 'function' &&
+    window.vkBridge.isEmbedded()
+) {
+    window.vkBridge.send('VKWebAppInit').catch(error => {
+        console.warn('VK Bridge initialization failed:', error);
+    });
+}
 const COLS=7, ROWS=10, COLORS=6;
 const boardEl=document.getElementById('board'), queueEl=document.getElementById('queue');
 const scoreEl=document.getElementById('score'),
@@ -926,8 +936,24 @@ const settingsScreen = document.getElementById('settingsScreen');
 const settingsSound = document.getElementById('settingsSound');
 const settingsVibration = document.getElementById('settingsVibration');
 
-let vibrationOn = localStorage.getItem('blockRushVibration') === 'true';
-let grid, queue, score=0, best=Number(localStorage.getItem('blockRushBest')||0), playing=false, busy=false, soundOn=true, audioCtx=null;
+function safeStorageGet(key) {
+    try {
+        return localStorage.getItem(key);
+    } catch (error) {
+        return null;
+    }
+}
+
+function safeStorageSet(key, value) {
+    try {
+        localStorage.setItem(key, value);
+    } catch (error) {
+        console.warn('Storage unavailable:', error);
+    }
+}
+
+let vibrationOn = safeStorageGet('blockRushVibration') === 'true';
+let grid, queue, score=0, best=Number(safeStorageGet('blockRushBest')||0), playing=false, busy=false, soundOn=true, audioCtx=null;
 let lastSoundLevel = 1;
 let level = 1;
 let moves = 0;
