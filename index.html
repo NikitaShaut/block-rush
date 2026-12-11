@@ -1828,7 +1828,7 @@ if(score > best){
     recordBroken = true;
     best = score;
 
-    localStorage.setItem('blockRushBest', String(best));
+   safeStorageSet('blockRushBest', String(best));
 
     bestEl.textContent = best.toLocaleString('ru-RU');
     menuBestEl.textContent = best.toLocaleString('ru-RU');
@@ -1922,7 +1922,7 @@ settingsSound.addEventListener('click', () => {
 
 settingsVibration.addEventListener('click', () => {
     vibrationOn = !vibrationOn;
-    localStorage.setItem('blockRushVibration', vibrationOn);
+    safeStorageSet('blockRushVibration', vibrationOn);
     settingsVibration.textContent = vibrationOn ? 'ВКЛ' : 'ВЫКЛ';
 });
 
